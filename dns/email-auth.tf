@@ -15,8 +15,7 @@
 #
 # The one case that would need quotes is a value longer than 255 bytes, the DNS
 # limit for a single TXT character-string: interior quotes split it into several.
-# No record here is that long today, but a real (rather than null) DKIM key
-# would be, so keep it in mind before adding one.
+# The Cloudflare Email Sending key for soyka.photos is the only one that long.
 
 locals {
   # SPF. Zones that send no mail carry "v=spf1 -all" to make that explicit.
@@ -35,6 +34,10 @@ locals {
     # Sending subdomains, each scoped to its own provider.
     "mail.bensoyka.com" = { zone = "bensoyka.com", content = "v=spf1 include:amazonses.com ~all", ttl = 1 }
     "mail.bsoyka.me"    = { zone = "bsoyka.me", content = "v=spf1 include:spf.anonaddy.me -all", ttl = 1 }
+
+    # Return address for the soyka.photos contact form (Cloudflare Email Sending,
+    # which quotes this itself)
+    "cf-bounce.soyka.photos" = { zone = "soyka.photos", content = "\"v=spf1 include:_spf.mx.cloudflare.net ~all\"", ttl = 1 }
   }
 
   # DMARC. Zones that carry live mail sit at p=quarantine with relaxed
@@ -109,6 +112,13 @@ locals {
     "sig1._domainkey.bensoyka.com" = { zone = "bensoyka.com", type = "CNAME", content = "sig1.dkim.bensoyka.com.at.icloudmailadmin.com", ttl = 1 }
     "sig1._domainkey.bsoyka.me"    = { zone = "bsoyka.me", type = "CNAME", content = "sig1.dkim.bsoyka.me.at.icloudmailadmin.com", ttl = 1 }
     "sig1._domainkey.soyka.photos" = { zone = "soyka.photos", type = "CNAME", content = "sig1.dkim.soyka.photos.at.icloudmailadmin.com", ttl = 1 }
+
+    # Cloudflare Email Sending, for the soyka.photos contact form. The key is over
+    # 255 bytes, so it's split into two strings.
+    "cf-bounce._domainkey.soyka.photos" = { zone = "soyka.photos", type = "TXT", content = "\"v=DKIM1; h=sha256; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAiweykoi+o48IOGuP7GR3X0MOExCUDY/BCRHoWBnh3rChl7WhdyCxW3jgq1daEjPPqoi7sJvdg5hEQVsgVRQP4DcnQDVjGMbASQtrY4WmB1VebF+RPJB2ECPsEDTpeiI5ZyUAwJaVX7r6bznU67g7LvFq35yIo4sdlmtZGV+i0H4cpYH9+3JJ78k\" \"m4KXwaf9xUJCWF6nxeD+qG6Fyruw1Qlbds2r85U9dkNDVAS3gioCvELryh1TxKGiVTkg4wqHTyHfWsp7KD3WQHYJn0RyfJJu6YEmL77zonn7p2SRMvTMP3ZEXibnC9gz3nnhR6wcYL8Q7zXypKTMD58bTixDSJwIDAQAB\"", ttl = 1 }
+
+    # EmailOctopus, for photography newsletters
+    "eo._domainkey.soyka.photos" = { zone = "soyka.photos", type = "CNAME", content = "eo._domainkey.fc46d784e9.balboai.eoidentity.com", ttl = 1 }
 
     # AnonAddy
     "dk1._domainkey.mail.bsoyka.me" = { zone = "bsoyka.me", type = "CNAME", content = "dk1._domainkey.anonaddy.me", ttl = 1 }

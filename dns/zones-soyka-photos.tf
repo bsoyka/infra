@@ -38,7 +38,7 @@ resource "cloudflare_dns_record" "soyka_photos_apex_a" {
   name    = "soyka.photos"
   type    = "A"
   content = each.key
-  ttl     = 1
+  ttl     = 60 # Short, so moving off Pixieset is quick
   proxied = false
 }
 
@@ -94,7 +94,7 @@ resource "cloudflare_dns_record" "soyka_photos_www_cname" {
   name    = "www.soyka.photos"
   type    = "CNAME"
   content = "domain.pixieset.com"
-  ttl     = 1
+  ttl     = 60 # Short, so moving off Pixieset is quick
   proxied = false
 }
 
@@ -114,6 +114,38 @@ resource "cloudflare_dns_record" "soyka_photos_bounce_billing_cname" {
   name    = "bounce.billing.soyka.photos"
   type    = "CNAME"
   content = "custom-email-domain.stripe.com"
+  ttl     = 1
+  proxied = false
+}
+
+# The website's contact form, sent with Cloudflare Email Sending. These only take
+# bounces, so mail to soyka.photos still goes to iCloud. SPF and DKIM are in
+# email-auth.tf.
+resource "cloudflare_dns_record" "soyka_photos_cf_bounce_mx" {
+  for_each = {
+    "route1.mx.cloudflare.net" = 35
+    "route2.mx.cloudflare.net" = 78
+    "route3.mx.cloudflare.net" = 79
+  }
+
+  zone_id  = local.zone_ids["soyka.photos"]
+  name     = "cf-bounce.soyka.photos"
+  type     = "MX"
+  content  = each.key
+  priority = each.value
+  ttl      = 1
+  proxied  = false
+}
+
+# Photography newsletters, sent with EmailOctopus: bounces, links, and proof that
+# I own the domain. DKIM is in email-auth.tf.
+resource "cloudflare_dns_record" "soyka_photos_emailoctopus_cname" {
+  for_each = toset(["eom", "eot", "120999478"])
+
+  zone_id = local.zone_ids["soyka.photos"]
+  name    = "${each.key}.soyka.photos"
+  type    = "CNAME"
+  content = "${each.key}.fc46d784e9.balboai.eoidentity.com"
   ttl     = 1
   proxied = false
 }
