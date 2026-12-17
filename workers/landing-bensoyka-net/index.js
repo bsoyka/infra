@@ -2,9 +2,10 @@
 // bensoyka.com. The apex is the one public hostname on bensoyka.net (see
 // access/apps.tf); everything else on the domain sits behind Access.
 //
-// Styled like bensoyka.com and keys.bensoyka.com. Small and static, with no
-// build step, so unlike the other Workers this one is deployed by Terraform
-// (workers-bensoyka-net.tf) rather than from its own repo.
+// Styled by the shared brand.css from bsoyka/bsoyka, so it picks up new colors
+// and fonts by itself. Small and static, with no build step, so unlike the
+// other Workers this one is deployed by Terraform (workers-bensoyka-net.tf)
+// rather than from its own repo.
 
 const PAGE = `<!doctype html>
 <html lang="en">
@@ -15,35 +16,28 @@ const PAGE = `<!doctype html>
 <meta name="description" content="Private tools for Ben Soyka. His website is bensoyka.com.">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://bensoyka.com/">
-<link rel="preconnect" href="https://fonts.bunny.net">
-<link rel="stylesheet" href="https://fonts.bunny.net/css?family=ibm-plex-sans:400,500,700">
+<link rel="icon" href="https://assets.bensoyka.com/logo/personal/tile-blue.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://assets.bensoyka.com/brand.css">
 <style>
-:root { --primary: #507dbc; --secondary: #51b0bd; --light: #f4f9f9; --dark: #04080f; --muted: #4b5563; --line: #e5e7eb; }
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 0.75rem;
-  background: var(--light); color: var(--dark); font: 16px/1.5 "IBM Plex Sans", sans-serif; }
-.card { width: 100%; max-width: 32rem; background: #fff; border: 1px solid var(--line); border-radius: 0.5rem;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); padding: 1.5rem; }
-.eyebrow { margin: 0 0 0.25rem; font-weight: 500; }
-h1 { font-size: 2.25rem; font-weight: 700; margin: 0 0 0.5rem; line-height: 1.1; padding-bottom: 0.2em;
-  border-bottom: 0.065em solid var(--secondary); }
-p { margin: 0 0 0.75em; font-size: 1.125rem; }
-a { position: relative; color: var(--primary); text-decoration: none; }
-a::after { content: ""; position: absolute; bottom: 0; left: 0; width: 0; height: 0.1em; background: var(--primary); transition: width 0.3s ease; }
-a:hover::after { width: 100%; }
-.btn { display: inline-block; margin-top: 0.5rem; font-weight: 500; padding: 0.625rem 1.25rem; border: 1px solid var(--primary);
-  background: #fff; border-radius: 0.5rem; box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); transition: box-shadow 0.2s; }
-.btn::after { display: none; }
-.btn:hover { box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1); }
+body { min-height: 100vh; display: grid; place-items: center; padding: 0.75rem; }
+.card { width: 100%; max-width: 32rem; }
+p { font-size: 1.125rem; }
+.btn { margin-top: 0.5rem; }
+.logo { display: inline-block; margin-bottom: 1.25rem; }
+.logo img { display: block; height: 2.25rem; }
 </style>
 </head>
 <body>
 <main class="card">
-  <p class="eyebrow"><a href="https://bensoyka.com">Ben Soyka</a></p>
+  <a class="logo" href="https://bensoyka.com">
+    <picture>
+      <source srcset="https://assets.bensoyka.com/logo/personal/horizontal-on-dark.svg" media="(prefers-color-scheme: dark)">
+      <img src="https://assets.bensoyka.com/logo/personal/horizontal-on-light.svg" alt="Ben Soyka">
+    </picture>
+  </a>
   <h1>bensoyka.net</h1>
   <p>This domain is home to a few private tools I use myself. There's nothing public here.</p>
-  <a class="btn" href="https://bensoyka.com">Go to bensoyka.com</a>
+  <a class="btn primary" href="https://bensoyka.com">Go to bensoyka.com</a>
 </main>
 </body>
 </html>
@@ -51,7 +45,7 @@ a:hover::after { width: 100%; }
 
 const HEADERS = {
   "Content-Security-Policy":
-    "default-src 'none'; style-src 'unsafe-inline' https://fonts.bunny.net; font-src https://fonts.bunny.net; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "default-src 'none'; style-src 'unsafe-inline' https://assets.bensoyka.com; font-src https://assets.bensoyka.com; img-src https://assets.bensoyka.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Strict-Transport-Security": "max-age=31536000",
