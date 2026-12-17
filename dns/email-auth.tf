@@ -20,9 +20,11 @@
 locals {
   # SPF. Zones that send no mail carry "v=spf1 -all" to make that explicit.
   spf_records = {
-    "bensoyka.com" = { zone = "bensoyka.com", content = "v=spf1 include:icloud.com ~all", ttl = 1 }
-    "bsoyka.me"    = { zone = "bsoyka.me", content = "v=spf1 include:icloud.com ~all", ttl = 1 }
-    "soyka.photos" = { zone = "soyka.photos", content = "v=spf1 include:icloud.com ~all", ttl = 1 }
+    "bsoyka.me" = { zone = "bsoyka.me", content = "v=spf1 include:icloud.com ~all", ttl = 1 }
+
+    # Fastmail, plus iCloud until everything sends from Fastmail
+    "bensoyka.com" = { zone = "bensoyka.com", content = "v=spf1 include:spf.messagingengine.com include:icloud.com ~all", ttl = 1 }
+    "soyka.photos" = { zone = "soyka.photos", content = "v=spf1 include:spf.messagingengine.com include:icloud.com ~all", ttl = 1 }
 
     "bensoyka.net"                              = { zone = "bensoyka.net", content = "v=spf1 -all", ttl = 1 }
     "bsoyka.link"                               = { zone = "bsoyka.link", content = "v=spf1 -all", ttl = 1 }
@@ -112,6 +114,14 @@ locals {
     "sig1._domainkey.bensoyka.com" = { zone = "bensoyka.com", type = "CNAME", content = "sig1.dkim.bensoyka.com.at.icloudmailadmin.com", ttl = 1 }
     "sig1._domainkey.bsoyka.me"    = { zone = "bsoyka.me", type = "CNAME", content = "sig1.dkim.bsoyka.me.at.icloudmailadmin.com", ttl = 1 }
     "sig1._domainkey.soyka.photos" = { zone = "soyka.photos", type = "CNAME", content = "sig1.dkim.soyka.photos.at.icloudmailadmin.com", ttl = 1 }
+
+    # Fastmail
+    "fm1._domainkey.bensoyka.com" = { zone = "bensoyka.com", type = "CNAME", content = "fm1.bensoyka.com.dkim.fmhosted.com", ttl = 1 }
+    "fm2._domainkey.bensoyka.com" = { zone = "bensoyka.com", type = "CNAME", content = "fm2.bensoyka.com.dkim.fmhosted.com", ttl = 1 }
+    "fm3._domainkey.bensoyka.com" = { zone = "bensoyka.com", type = "CNAME", content = "fm3.bensoyka.com.dkim.fmhosted.com", ttl = 1 }
+    "fm1._domainkey.soyka.photos" = { zone = "soyka.photos", type = "CNAME", content = "fm1.soyka.photos.dkim.fmhosted.com", ttl = 1 }
+    "fm2._domainkey.soyka.photos" = { zone = "soyka.photos", type = "CNAME", content = "fm2.soyka.photos.dkim.fmhosted.com", ttl = 1 }
+    "fm3._domainkey.soyka.photos" = { zone = "soyka.photos", type = "CNAME", content = "fm3.soyka.photos.dkim.fmhosted.com", ttl = 1 }
 
     # Cloudflare Email Sending, for the soyka.photos contact form. The key is over
     # 255 bytes, so it's split into two strings.

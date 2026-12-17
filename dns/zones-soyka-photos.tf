@@ -42,14 +42,19 @@ resource "cloudflare_dns_record" "soyka_photos_apex_a" {
   proxied = false
 }
 
+# Photography mail, at Fastmail. To go back to iCloud, use mx01.mail.icloud.com
+# and mx02.mail.icloud.com, both at priority 10.
 resource "cloudflare_dns_record" "soyka_photos_apex_mx" {
-  for_each = toset(["mx01.mail.icloud.com", "mx02.mail.icloud.com"])
+  for_each = {
+    "us1-smtp.messagingengine.com" = 10
+    "us2-smtp.messagingengine.com" = 20
+  }
 
   zone_id  = local.zone_ids["soyka.photos"]
   name     = "soyka.photos"
   type     = "MX"
   content  = each.key
-  priority = 10
+  priority = each.value
   ttl      = 1
   proxied  = false
 }
@@ -119,7 +124,7 @@ resource "cloudflare_dns_record" "soyka_photos_bounce_billing_cname" {
 }
 
 # The website's contact form, sent with Cloudflare Email Sending. These only take
-# bounces, so mail to soyka.photos still goes to iCloud. SPF and DKIM are in
+# bounces, so mail to soyka.photos still goes to Fastmail. SPF and DKIM are in
 # email-auth.tf.
 resource "cloudflare_dns_record" "soyka_photos_cf_bounce_mx" {
   for_each = {

@@ -38,16 +38,21 @@ resource "cloudflare_dns_record" "bensoyka_com_apex_txt" {
   proxied = false
 }
 
-# ------------ ICLOUD MAIL ------------
+# ------------ FASTMAIL ------------
 
+# To go back to iCloud, use mx01.mail.icloud.com and mx02.mail.icloud.com, both
+# at priority 10.
 resource "cloudflare_dns_record" "bensoyka_com_apex_mx" {
-  for_each = toset(["mx01.mail.icloud.com", "mx02.mail.icloud.com"])
+  for_each = {
+    "us1-smtp.messagingengine.com" = 10
+    "us2-smtp.messagingengine.com" = 20
+  }
 
   zone_id  = local.zone_ids["bensoyka.com"]
   name     = "bensoyka.com"
   type     = "MX"
   content  = each.key
-  priority = 10
+  priority = each.value
   ttl      = 1
   proxied  = false
 }
