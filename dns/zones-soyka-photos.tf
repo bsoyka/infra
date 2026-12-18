@@ -20,26 +20,19 @@ locals {
   }
 }
 
-# The Pixieset website, apex half. These are the exact two A records Pixieset's
-# dashboard specifies for a root domain. They are Cloudflare anycast addresses
-# (Pixieset serves custom domains through Cloudflare for SaaS), and they are two
-# of the five that domain.pixieset.com currently publishes -- so if Pixieset's
-# set ever changes, this pins a subset and the site can break without warning.
+# soyka.photos redirects to www.soyka.photos (see the redirect ruleset below).
+# It points at a proxied placeholder because dynamic redirects only run on
+# proxied traffic; the address itself is never reached.
 #
-# Must stay DNS-only: proxying a record whose target is Cloudflare's own address
-# space fails with error 1000.
-#
-# Do NOT add a CAA record to this zone -- it would block the Let's Encrypt
-# issuance the certificate for this hostname depends on.
+# To go back to Pixieset, revert the launch commit: its dashboard asks for
+# DNS-only A records to 104.16.185.173 and 104.16.186.173 here.
 resource "cloudflare_dns_record" "soyka_photos_apex_a" {
-  for_each = toset(["104.16.185.173", "104.16.186.173"])
-
   zone_id = local.zone_ids["soyka.photos"]
   name    = "soyka.photos"
   type    = "A"
-  content = each.key
-  ttl     = 60 # Short, so moving off Pixieset is quick
-  proxied = false
+  content = "192.0.2.1"
+  ttl     = 1
+  proxied = true
 }
 
 # Photography mail, at Fastmail. To go back to iCloud, use mx01.mail.icloud.com
@@ -79,6 +72,12 @@ resource "cloudflare_dns_record" "soyka_photos_chat_a" {
   proxied = true
 }
 
+# Client galleries, still at Pixieset. Must stay DNS-only so Cloudflare for SaaS
+# can follow the CNAME and route the hostname to Pixieset, and so Pixieset can
+# issue the certificate for it.
+#
+# Do NOT add a CAA record to this zone: it would block the Let's Encrypt
+# issuance this certificate depends on.
 resource "cloudflare_dns_record" "soyka_photos_gallery_cname" {
   zone_id = local.zone_ids["soyka.photos"]
   name    = "gallery.soyka.photos"
@@ -88,20 +87,8 @@ resource "cloudflare_dns_record" "soyka_photos_gallery_cname" {
   proxied = false
 }
 
-# The Pixieset website. Must stay DNS-only so Cloudflare for SaaS can follow
-# the CNAME and route the hostname to Pixieset, and so Pixieset can issue the
-# certificate for it -- the same arrangement as the gallery record above.
-#
-# Do NOT add a CAA record to this zone: it would block the Let's Encrypt
-# issuance this certificate depends on.
-resource "cloudflare_dns_record" "soyka_photos_www_cname" {
-  zone_id = local.zone_ids["soyka.photos"]
-  name    = "www.soyka.photos"
-  type    = "CNAME"
-  content = "domain.pixieset.com"
-  ttl     = 60 # Short, so moving off Pixieset is quick
-  proxied = false
-}
+# www.soyka.photos is the photography site, a Worker. Its record is made by the
+# custom domain in workers/workers-soyka-photos.tf, so there isn't one here.
 
 # Billing emails via Stripe
 
@@ -164,6 +151,22 @@ resource "cloudflare_ruleset" "soyka_photos_redirects" {
   phase   = "http_request_dynamic_redirect"
 
   rules = [
+    {
+      ref         = "apex_to_www"
+      description = "soyka.photos/* -> www.soyka.photos/*"
+      expression  = "(http.host eq \"soyka.photos\")"
+      action      = "redirect"
+      enabled     = true
+      action_parameters = {
+        from_value = {
+          status_code           = 301
+          preserve_query_string = true
+          target_url = {
+            expression = "concat(\"https://www.soyka.photos\", http.request.uri.path)"
+          }
+        }
+      }
+    },
     {
       ref         = "28620cea81844b0c883caadb991527de"
       description = "Consultation subdomain"
