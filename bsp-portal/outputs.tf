@@ -1,5 +1,5 @@
 output "deploy_role_arns" {
-  description = "Deploy role per environment. Each goes in the matching GitHub environment of bsoyka/bsp-portal as the variable AWS_DEPLOY_ROLE_ARN."
+  description = "Deploy role per environment. Staging goes in the GitHub environment \"staging\" of bsoyka/bsp-portal as the variable AWS_DEPLOY_ROLE_ARN. Production is assumed by hand."
   value       = { for env, role in aws_iam_role.deploy : env => role.arn }
 }
 
