@@ -14,4 +14,5 @@ Terraform's version is pinned in `mise.toml`; Ansible's is pinned in `ansible/uv
 | [`tailscale/`](tailscale) | Tailscale ACL policy, DNS, tailnet settings, and device configuration |
 | [`share/`](share) | `share.bensoyka.com`: S3 + CloudFront for temporary screenshots and shared files |
 | [`access/`](access) | Cloudflare Access for `bensoyka.net`, the domain for my own tools |
+| [`bsp-portal/`](bsp-portal) | Deploy roles, permission boundaries, and the mail identity for [bsoyka/bsp-portal](https://github.com/bsoyka/bsp-portal) |
 | [`ansible/`](ansible) | Ansible for the always-on machines (currently the Home Assistant Pi, `groundstation`) |

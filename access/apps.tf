@@ -60,3 +60,54 @@ resource "cloudflare_zero_trust_access_application" "bensoyka_net_apex" {
 
   app_launcher_visible = false
 }
+
+# Studio for Ben Soyka Photography (bsoyka/bsp-portal): my side of the client
+# portal. It handles money and signed contracts, so each environment gets its
+# own application with a short session and a stricter cookie than the
+# catch-all. The API also checks the JWT's audience tag (outputs.tf) and that
+# the address is mine.
+resource "cloudflare_zero_trust_access_application" "studio" {
+  for_each = local.studio_hosts
+
+  account_id       = local.account_id
+  name             = "Studio (${each.key})"
+  type             = "self_hosted"
+  session_duration = local.studio_session_duration
+
+  destinations = [
+    { type = "public", uri = each.value },
+  ]
+
+  policies = [
+    { id = cloudflare_zero_trust_access_policy.ben.id, precedence = 1 },
+  ]
+
+  same_site_cookie_attribute = "strict"
+  http_only_cookie_attribute = true
+  app_launcher_visible       = each.key == "production"
+}
+
+# Studio's MCP server, at /mcp on the same hosts. A path is more specific than
+# its host, so these win over the applications above for that path only.
+# Machine clients only: no login page. Access lets any valid service token
+# through, so the MCP function also checks the token's client ID against its
+# own allowlist, as share-upload does.
+resource "cloudflare_zero_trust_access_application" "studio_mcp" {
+  for_each = local.studio_hosts
+
+  account_id       = local.account_id
+  name             = "Studio MCP (${each.key})"
+  type             = "self_hosted"
+  session_duration = local.studio_session_duration
+
+  destinations = [
+    { type = "public", uri = "${each.value}/mcp" },
+  ]
+
+  policies = [
+    { id = cloudflare_zero_trust_access_policy.service_tokens.id, precedence = 1 },
+  ]
+
+  http_only_cookie_attribute = true
+  app_launcher_visible       = false
+}

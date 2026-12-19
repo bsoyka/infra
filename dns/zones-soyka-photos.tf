@@ -11,11 +11,11 @@ locals {
     "soyka.photos/challenge_ttl"            = { zone = "soyka.photos", setting_id = "challenge_ttl", value = 1800 }
     "soyka.photos/early_hints"              = { zone = "soyka.photos", setting_id = "early_hints", value = "off" }
     "soyka.photos/hotlink_protection"       = { zone = "soyka.photos", setting_id = "hotlink_protection", value = "off" }
-    "soyka.photos/min_tls_version"          = { zone = "soyka.photos", setting_id = "min_tls_version", value = "1.0" }
+    "soyka.photos/min_tls_version"          = { zone = "soyka.photos", setting_id = "min_tls_version", value = "1.2" }
     "soyka.photos/opportunistic_encryption" = { zone = "soyka.photos", setting_id = "opportunistic_encryption", value = "on" }
     "soyka.photos/rocket_loader"            = { zone = "soyka.photos", setting_id = "rocket_loader", value = "off" }
     "soyka.photos/security_level"           = { zone = "soyka.photos", setting_id = "security_level", value = "medium" }
-    "soyka.photos/ssl"                      = { zone = "soyka.photos", setting_id = "ssl", value = "full" }
+    "soyka.photos/ssl"                      = { zone = "soyka.photos", setting_id = "ssl", value = "strict" }
     "soyka.photos/tls_1_3"                  = { zone = "soyka.photos", setting_id = "tls_1_3", value = "on" }
   }
 }
@@ -140,6 +140,40 @@ resource "cloudflare_dns_record" "soyka_photos_emailoctopus_cname" {
   content = "${each.key}.fc46d784e9.balboai.eoidentity.com"
   ttl     = 1
   proxied = false
+}
+
+# The client portal (bsoyka/bsp-portal) sends from mail.soyka.photos through
+# Amazon SES. This is the bounce (MAIL FROM) host's mail route; its SPF and the
+# subdomain's DMARC are in email-auth.tf, and its DKIM records are made in
+# ../bsp-portal, next to the SES identity that issues them.
+resource "cloudflare_dns_record" "soyka_photos_bounce_mail_mx" {
+  zone_id  = local.zone_ids["soyka.photos"]
+  name     = "bounce.mail.soyka.photos"
+  type     = "MX"
+  content  = "feedback-smtp.us-east-1.amazonses.com"
+  priority = 10
+  ttl      = 1
+  proxied  = false
+}
+
+# HSTS for the proxied hosts on this zone (the apex redirect and www). It does
+# not reach DNS-only hosts: the portal sets its own header at CloudFront.
+#
+# include_subdomains stays off for now. Sent from the apex it would cover every
+# subdomain, including gallery.soyka.photos (Pixieset) and the EmailOctopus
+# link hosts (eom, eot), so each of those has to be checked over HTTPS first.
+resource "cloudflare_zone_setting" "soyka_photos_hsts" {
+  zone_id    = local.zone_ids["soyka.photos"]
+  setting_id = "security_header"
+  value = {
+    strict_transport_security = {
+      enabled            = true
+      max_age            = 15552000 # 180 days
+      include_subdomains = false
+      preload            = false
+      nosniff            = true
+    }
+  }
 }
 
 # Redirects

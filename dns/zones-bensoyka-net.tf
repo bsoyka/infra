@@ -27,3 +27,19 @@ locals {
     "bensoyka.net/tls_1_3"                  = { zone = "bensoyka.net", setting_id = "tls_1_3", value = "on" }
   }
 }
+
+# HSTS for everything on this zone. Every host here is one of my own tools,
+# proxied and HTTPS-only, so subdomains are included.
+resource "cloudflare_zone_setting" "bensoyka_net_hsts" {
+  zone_id    = local.zone_ids["bensoyka.net"]
+  setting_id = "security_header"
+  value = {
+    strict_transport_security = {
+      enabled            = true
+      max_age            = 15552000 # 180 days
+      include_subdomains = true
+      preload            = false
+      nosniff            = true
+    }
+  }
+}
