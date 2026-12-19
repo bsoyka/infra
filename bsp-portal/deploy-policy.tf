@@ -26,6 +26,27 @@ locals {
       environment = env
     }
   }
+
+  # Every ARN pattern that names one of an environment's resources. IAM does
+  # not allow a wildcard in an ARN's service field, so each service is listed.
+  named_arns = {
+    for env, e in local.environments : env => [
+      "arn:aws:lambda:${local.region}:${local.account_id}:function:${e.prefix}*",
+      "arn:aws:lambda:${local.region}:${local.account_id}:layer:${e.prefix}*",
+      "arn:aws:dynamodb:${local.region}:${local.account_id}:table/${e.prefix}*",
+      "arn:aws:s3:::${e.prefix}*",
+      "arn:aws:logs:${local.region}:${local.account_id}:log-group:/aws/lambda/${e.prefix}*",
+      "arn:aws:logs:${local.region}:${local.account_id}:log-group:/bsp-portal/${env}/*",
+      "arn:aws:cloudwatch:${local.region}:${local.account_id}:alarm:${e.prefix}*",
+      "arn:aws:sns:${local.region}:${local.account_id}:${e.prefix}*",
+      "arn:aws:events:${local.region}:${local.account_id}:rule/${e.prefix}*",
+      "arn:aws:scheduler:${local.region}:${local.account_id}:schedule/${e.prefix}*/*",
+      "arn:aws:scheduler:${local.region}:${local.account_id}:schedule-group/${e.prefix}*",
+      "arn:aws:wafv2:us-east-1:${local.account_id}:global/webacl/${e.prefix}*/*",
+      "arn:aws:wafv2:us-east-1:${local.account_id}:global/ipset/${e.prefix}*/*",
+      "arn:aws:cloudfront::${local.account_id}:function/${e.prefix}*",
+    ]
+  }
 }
 
 data "aws_iam_policy_document" "deploy" {
@@ -67,22 +88,7 @@ data "aws_iam_policy_document" "deploy" {
       "wafv2:*",
       "cloudfront:*",
     ]
-    resources = [
-      "arn:aws:lambda:${local.region}:${local.account_id}:function:${each.value.prefix}*",
-      "arn:aws:lambda:${local.region}:${local.account_id}:layer:${each.value.prefix}*",
-      "arn:aws:dynamodb:${local.region}:${local.account_id}:table/${each.value.prefix}*",
-      "arn:aws:s3:::${each.value.prefix}*",
-      "arn:aws:logs:${local.region}:${local.account_id}:log-group:/aws/lambda/${each.value.prefix}*",
-      "arn:aws:logs:${local.region}:${local.account_id}:log-group:/bsp-portal/${each.key}/*",
-      "arn:aws:cloudwatch:${local.region}:${local.account_id}:alarm:${each.value.prefix}*",
-      "arn:aws:sns:${local.region}:${local.account_id}:${each.value.prefix}*",
-      "arn:aws:events:${local.region}:${local.account_id}:rule/${each.value.prefix}*",
-      "arn:aws:scheduler:${local.region}:${local.account_id}:schedule/${each.value.prefix}*/*",
-      "arn:aws:scheduler:${local.region}:${local.account_id}:schedule-group/${each.value.prefix}*",
-      "arn:aws:wafv2:us-east-1:${local.account_id}:global/webacl/${each.value.prefix}*/*",
-      "arn:aws:wafv2:us-east-1:${local.account_id}:global/ipset/${each.value.prefix}*/*",
-      "arn:aws:cloudfront::${local.account_id}:function/${each.value.prefix}*",
-    ]
+    resources = local.named_arns[each.key]
   }
 
   # Resources whose ARNs carry no name: created only with this environment's
@@ -366,16 +372,16 @@ data "aws_iam_policy_document" "deploy_boundary" {
       "ssm:*",
       "iam:*",
     ]
-    resources = [
-      "arn:aws:*:*:${local.account_id}:*${each.value.prefix}*",
-      "arn:aws:s3:::${each.value.prefix}*",
+    resources = concat(local.named_arns[each.key], [
+      "arn:aws:ses:${local.region}:${local.account_id}:configuration-set/${each.value.prefix}*",
+      "arn:aws:ses:${local.region}:${local.account_id}:template/${each.value.prefix}*",
       "arn:aws:s3:::${local.state_bucket}",
       "arn:aws:s3:::${local.state_bucket}/${each.value.state_prefix}*",
       "arn:aws:logs:${local.region}:${local.account_id}:log-group:/bsp-portal/${each.key}/*",
       "arn:aws:ssm:${local.region}:${local.account_id}:parameter${each.value.parameter_path}*",
       "arn:aws:iam::${local.account_id}:role${local.iam_path[each.key]}*",
       "arn:aws:iam::${local.account_id}:policy${local.iam_path[each.key]}*",
-    ]
+    ])
   }
 
   # Tag-scoped services and reads. The tag rules themselves are in the allows
