@@ -37,6 +37,10 @@ locals {
     "mail.bensoyka.com" = { zone = "bensoyka.com", content = "v=spf1 include:amazonses.com ~all", ttl = 1 }
     "mail.bsoyka.me"    = { zone = "bsoyka.me", content = "v=spf1 include:spf.anonaddy.me -all", ttl = 1 }
 
+    # Bounce (MAIL FROM) host for the client portal's mail, sent through Amazon
+    # SES from mail.soyka.photos (bsoyka/bsp-portal).
+    "bounce.mail.soyka.photos" = { zone = "soyka.photos", content = "v=spf1 include:amazonses.com -all", ttl = 1 }
+
     # Return address for the soyka.photos contact form (Cloudflare Email Sending,
     # which quotes this itself)
     "cf-bounce.soyka.photos" = { zone = "soyka.photos", content = "\"v=spf1 include:_spf.mx.cloudflare.net ~all\"", ttl = 1 }
@@ -58,6 +62,12 @@ locals {
     "_dmarc.soyka.photos"         = { zone = "soyka.photos", content = "v=DMARC1; p=quarantine", ttl = 1 }
     "_dmarc.billing.soyka.photos" = { zone = "soyka.photos", content = "v=DMARC1; p=quarantine", ttl = 1 }
     "_dmarc.mail.bsoyka.me"       = { zone = "bsoyka.me", content = "v=DMARC1; p=quarantine; adkim=s", ttl = 1 }
+
+    # The client portal's sending subdomain. Strict alignment, because SES signs
+    # as mail.soyka.photos itself. No rua yet: Cloudflare DMARC Management
+    # issues the address per zone in the dashboard, so add it here once
+    # soyka.photos has one. Moves to p=reject after the reports are clean.
+    "_dmarc.mail.soyka.photos" = { zone = "soyka.photos", content = "v=DMARC1; p=quarantine; adkim=s; aspf=s", ttl = 1 }
 
     # Zones that send nothing.
     "_dmarc.bensoyka.net"                              = { zone = "bensoyka.net", content = "v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s;", ttl = 1 }
@@ -105,6 +115,10 @@ locals {
       ttl     = 1
     }
   }
+
+  # The client portal's SES DKIM records (mail.soyka.photos) are not listed
+  # here: SES issues their selectors when the identity is created, so they are
+  # made in ../bsp-portal from the identity itself.
 
   # DKIM. Providers publish these either as a CNAME pointing at a key they
   # rotate themselves (iCloud, SES, AnonAddy) or as a TXT holding the key

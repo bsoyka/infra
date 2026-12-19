@@ -12,6 +12,15 @@ locals {
     fingerprint = "BC4876BDC8AB5AB8C9CB81659497E30583D68D89"
   }
 
+  # Studio for Ben Soyka Photography (bsoyka/bsp-portal), per environment.
+  studio_hosts = {
+    production = "studio.bensoyka.net"
+    staging    = "studio-staging.bensoyka.net"
+  }
+
+  # Studio asks again daily, not monthly.
+  studio_session_duration = "24h"
+
   # People other than me who may use upload.bensoyka.net. Leave empty when
   # nobody is. They sign in with whatever IdP matches their address (usually
   # the one-time email code).
