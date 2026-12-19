@@ -27,3 +27,8 @@ output "certificate_arns" {
   description = "Validated certificate per hostname, for each site's CloudFront distribution."
   value       = { for host, v in aws_acm_certificate_validation.host : host => v.certificate_arn }
 }
+
+output "origin_access_control_ids" {
+  description = "Origin access control per environment, for each distribution's S3 origins."
+  value       = { for env, oac in aws_cloudfront_origin_access_control.s3 : env => oac.id }
+}

@@ -45,13 +45,6 @@ resource "aws_iam_role" "deploy" {
   path                 = "/bsp-portal/"
   description          = "GitHub Actions deploys of ${local.repo} to ${each.key}."
   assume_role_policy   = data.aws_iam_policy_document.deploy_trust[each.key].json
-  permissions_boundary = aws_iam_policy.deploy[each.key].arn
+  permissions_boundary = aws_iam_policy.deploy_boundary[each.key].arn
   max_session_duration = 3600
-}
-
-resource "aws_iam_role_policy_attachment" "deploy" {
-  for_each = local.environments
-
-  role       = aws_iam_role.deploy[each.key].name
-  policy_arn = aws_iam_policy.deploy[each.key].arn
 }

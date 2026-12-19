@@ -1,10 +1,15 @@
-# What a deploy may do, per environment. The same policy is attached to the
-# deploy role and set as its permissions boundary, so attaching anything more
-# to the role later cannot widen it.
+# What a deploy may do, per environment, in three documents:
 #
-# Three rules shape it:
+#   deploy           the allows, attached to the deploy role inline (it is too
+#                    long for a managed policy's 6,144 characters)
+#   deploy_denies    what a deploy may never do, merged into both of the others
+#   deploy_boundary  the role's permissions boundary: the same denies plus a
+#                    coarse ceiling, so attaching anything more to the role
+#                    later cannot take it outside its environment
+#
+# Three rules shape them:
 #   1. Only this environment's resources: its name prefix, or its tags where
-#      ARNs carry no name (CloudFront, API Gateway).
+#      ARNs carry no name (CloudFront distributions, API Gateway).
 #   2. IAM only under this environment's path, and every role it makes must
 #      carry the function boundary (function-boundary.tf).
 #   3. No reading or writing runtime secrets, and nothing in the other
@@ -25,6 +30,8 @@ locals {
 
 data "aws_iam_policy_document" "deploy" {
   for_each = local.environments
+
+  source_policy_documents = [data.aws_iam_policy_document.deploy_denies[each.key].json]
 
   # Terraform state for this environment only.
   statement {
@@ -58,6 +65,7 @@ data "aws_iam_policy_document" "deploy" {
       "events:*",
       "scheduler:*",
       "wafv2:*",
+      "cloudfront:*",
     ]
     resources = [
       "arn:aws:lambda:${local.region}:${local.account_id}:function:${each.value.prefix}*",
@@ -73,18 +81,46 @@ data "aws_iam_policy_document" "deploy" {
       "arn:aws:scheduler:${local.region}:${local.account_id}:schedule-group/${each.value.prefix}*",
       "arn:aws:wafv2:us-east-1:${local.account_id}:global/webacl/${each.value.prefix}*/*",
       "arn:aws:wafv2:us-east-1:${local.account_id}:global/ipset/${each.value.prefix}*/*",
+      "arn:aws:cloudfront::${local.account_id}:function/${each.value.prefix}*",
     ]
   }
 
   # Resources whose ARNs carry no name: created only with this environment's
   # tags, and changed only when they already carry them.
+  #
+  # CloudFront authorizes CreateDistributionWithTags as CreateDistribution plus
+  # TagResource, so both are allowed when the tags being set are this
+  # environment's. API Gateway creates with POST on a collection; POST is also
+  # how it tags, so creation is limited to the collection ARNs and tagging an
+  # existing API falls under TaggedManage, which needs it to be ours already.
   statement {
     sid = "TaggedCreate"
     actions = [
-      "cloudfront:CreateDistributionWithTags",
-      "apigateway:POST",
+      "cloudfront:CreateDistribution",
+      "cloudfront:TagResource",
     ]
-    resources = ["*"]
+    resources = ["arn:aws:cloudfront::${local.account_id}:distribution/*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/Project"
+      values   = [local.env_tags[each.key].project]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/Environment"
+      values   = [local.env_tags[each.key].environment]
+    }
+  }
+
+  statement {
+    sid     = "TaggedCreateApi"
+    actions = ["apigateway:POST"]
+    resources = [
+      "arn:aws:apigateway:${local.region}::/apis",
+      "arn:aws:apigateway:${local.region}::/domainnames",
+    ]
 
     condition {
       test     = "StringEquals"
@@ -120,16 +156,16 @@ data "aws_iam_policy_document" "deploy" {
     }
   }
 
-  # CloudFront's supporting pieces cannot be tagged, and reads have no
-  # resource to name. These hold no data and grant nothing by themselves.
+  # Reads have no resource to name. Nothing here can change anything.
+  #
+  # CloudFront's origin access controls and its cache, origin request, and
+  # response headers policies have neither names nor tags in their ARNs, so a
+  # deploy gets no write on them at all: it uses the origin access control made
+  # in cloudfront.tf and AWS's managed policies, and sets its own response
+  # headers in a CloudFront Function it owns by name (NamedResources).
   statement {
-    sid = "UntaggableAndReadOnly"
+    sid = "ReadOnly"
     actions = [
-      "cloudfront:*OriginAccessControl",
-      "cloudfront:*ResponseHeadersPolicy",
-      "cloudfront:*CachePolicy",
-      "cloudfront:*OriginRequestPolicy",
-      "cloudfront:*Function",
       "cloudfront:Get*",
       "cloudfront:List*",
       "cloudfront:Describe*",
@@ -228,6 +264,10 @@ data "aws_iam_policy_document" "deploy" {
       values   = ["lambda.amazonaws.com", "scheduler.amazonaws.com", "apigateway.amazonaws.com"]
     }
   }
+}
+
+data "aws_iam_policy_document" "deploy_denies" {
+  for_each = local.environments
 
   # Never, whatever else is attached: runtime secrets, the other environment,
   # the roles and boundaries made in this module, and removing a boundary.
@@ -252,6 +292,49 @@ data "aws_iam_policy_document" "deploy" {
     ]
   }
 
+  # A resource that already belongs to something else stays that way: no
+  # action, tagging included, on a distribution or API whose Project tag is not
+  # the portal's or whose Environment tag is the other environment's. Tagging
+  # is how ownership is claimed, so this is what stops one environment (or this
+  # project) from retagging its way into another's resources.
+  statement {
+    sid       = "DenyOtherProjects"
+    effect    = "Deny"
+    actions   = ["cloudfront:*", "apigateway:*"]
+    resources = ["*"]
+
+    condition {
+      test     = "Null"
+      variable = "aws:ResourceTag/Project"
+      values   = ["false"]
+    }
+
+    condition {
+      test     = "StringNotEquals"
+      variable = "aws:ResourceTag/Project"
+      values   = [local.env_tags[each.key].project]
+    }
+  }
+
+  statement {
+    sid       = "DenyOtherEnvironments"
+    effect    = "Deny"
+    actions   = ["cloudfront:*", "apigateway:*"]
+    resources = ["*"]
+
+    condition {
+      test     = "Null"
+      variable = "aws:ResourceTag/Environment"
+      values   = ["false"]
+    }
+
+    condition {
+      test     = "StringNotEquals"
+      variable = "aws:ResourceTag/Environment"
+      values   = [local.env_tags[each.key].environment]
+    }
+  }
+
   statement {
     sid       = "DenyDroppingBoundary"
     effect    = "Deny"
@@ -260,11 +343,84 @@ data "aws_iam_policy_document" "deploy" {
   }
 }
 
-resource "aws_iam_policy" "deploy" {
+# The ceiling. Coarser than the allows above, but it keeps the three rules:
+# this environment's names and tags, its IAM path, and every deny.
+data "aws_iam_policy_document" "deploy_boundary" {
   for_each = local.environments
 
-  name        = "bsp-portal-${each.key}-deploy"
+  source_policy_documents = [data.aws_iam_policy_document.deploy_denies[each.key].json]
+
+  statement {
+    sid = "NamedOrStateOnly"
+    actions = [
+      "lambda:*",
+      "dynamodb:*",
+      "s3:*",
+      "logs:*",
+      "cloudwatch:*",
+      "sns:*",
+      "events:*",
+      "scheduler:*",
+      "wafv2:*",
+      "ses:*",
+      "ssm:*",
+      "iam:*",
+    ]
+    resources = [
+      "arn:aws:*:*:${local.account_id}:*${each.value.prefix}*",
+      "arn:aws:s3:::${each.value.prefix}*",
+      "arn:aws:s3:::${local.state_bucket}",
+      "arn:aws:s3:::${local.state_bucket}/${each.value.state_prefix}*",
+      "arn:aws:logs:${local.region}:${local.account_id}:log-group:/bsp-portal/${each.key}/*",
+      "arn:aws:ssm:${local.region}:${local.account_id}:parameter${each.value.parameter_path}*",
+      "arn:aws:iam::${local.account_id}:role${local.iam_path[each.key]}*",
+      "arn:aws:iam::${local.account_id}:policy${local.iam_path[each.key]}*",
+    ]
+  }
+
+  # Tag-scoped services and reads. The tag rules themselves are in the allows
+  # and in the denies; here they only need to be possible.
+  statement {
+    sid = "TaggedAndReads"
+    actions = [
+      "cloudfront:*",
+      "apigateway:*",
+      "acm:Describe*",
+      "acm:List*",
+      "wafv2:Get*",
+      "wafv2:List*",
+      "logs:Describe*",
+      "cloudwatch:Describe*",
+      "cloudwatch:List*",
+      "dynamodb:Describe*",
+      "dynamodb:List*",
+      "lambda:Get*",
+      "lambda:List*",
+      "s3:ListAllMyBuckets",
+      "ses:Get*",
+      "ses:List*",
+      "ssm:DescribeParameters",
+      "iam:GetPolicy",
+      "iam:GetPolicyVersion",
+      "sts:GetCallerIdentity",
+    ]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "deploy" {
+  for_each = local.environments
+
+  name   = "deploy"
+  role   = aws_iam_role.deploy[each.key].name
+  policy = data.aws_iam_policy_document.deploy[each.key].json
+}
+
+resource "aws_iam_policy" "deploy_boundary" {
+  for_each = local.environments
+
+  name        = "bsp-portal-${each.key}-deploy-boundary"
   path        = "/bsp-portal/"
-  description = "What a ${each.key} deploy of ${local.repo} may do. Also the deploy role's permissions boundary."
-  policy      = data.aws_iam_policy_document.deploy[each.key].json
+  description = "Permissions boundary of the ${each.key} deploy role of ${local.repo}."
+  policy      = data.aws_iam_policy_document.deploy_boundary[each.key].json
 }

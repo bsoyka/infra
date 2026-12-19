@@ -62,6 +62,20 @@ data "aws_iam_policy_document" "function_boundary" {
     resources = ["arn:aws:scheduler:${local.region}:${local.account_id}:schedule/${each.value.prefix}*/*"]
   }
 
+  # Creating or updating a schedule means handing Scheduler the role it runs
+  # the target as. Only this environment's roles, and only to Scheduler.
+  statement {
+    sid       = "PassRoleToScheduler"
+    actions   = ["iam:PassRole"]
+    resources = ["arn:aws:iam::${local.account_id}:role${local.iam_path[each.key]}*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["scheduler.amazonaws.com"]
+    }
+  }
+
   # Settings and runtime secrets, this environment's only. KMS is the
   # account's default Parameter Store key, usable only through Parameter Store.
   statement {
@@ -112,11 +126,47 @@ data "aws_iam_policy_document" "function_boundary" {
     }
   }
 
+  # No IAM beyond the one PassRole above. A boundary only allows what it lists,
+  # so these denies are a second lock: they hold even if an allow is added by
+  # mistake later. PassRole is left out of the first so the allowance works,
+  # and the second closes it to every service but Scheduler.
   statement {
-    sid       = "NoIam"
-    effect    = "Deny"
-    actions   = ["iam:*", "organizations:*", "account:*"]
+    sid    = "NoIam"
+    effect = "Deny"
+    actions = [
+      "iam:Add*",
+      "iam:Attach*",
+      "iam:Change*",
+      "iam:Create*",
+      "iam:Deactivate*",
+      "iam:Delete*",
+      "iam:Detach*",
+      "iam:Enable*",
+      "iam:Put*",
+      "iam:Remove*",
+      "iam:Reset*",
+      "iam:Set*",
+      "iam:Tag*",
+      "iam:Untag*",
+      "iam:Update*",
+      "iam:Upload*",
+      "organizations:*",
+      "account:*",
+    ]
     resources = ["*"]
+  }
+
+  statement {
+    sid       = "NoPassRoleElsewhere"
+    effect    = "Deny"
+    actions   = ["iam:PassRole"]
+    resources = ["*"]
+
+    condition {
+      test     = "StringNotEquals"
+      variable = "iam:PassedToService"
+      values   = ["scheduler.amazonaws.com"]
+    }
   }
 }
 

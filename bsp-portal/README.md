@@ -12,10 +12,11 @@ Everything else about the portal is Terraform in that repo, applied by its deplo
 | File | Contents |
 | --- | --- |
 | `oidc.tf` | One deploy role per environment, trusting the account's existing GitHub OIDC provider |
-| `deploy-policy.tf` | What a deploy may do. Also each deploy role's permissions boundary |
+| `deploy-policy.tf` | What a deploy may and may never do, and each deploy role's permissions boundary |
 | `function-boundary.tf` | The permissions boundary every function role must carry |
 | `ses.tf` | The `mail.soyka.photos` SES identity, its MAIL FROM host, and its DKIM records |
 | `certs.tf` | TLS certificates for the four hostnames, validated through DNS |
+| `cloudfront.tf` | One origin access control per environment |
 | `locals.tf` | Environments, their name prefixes and paths, and the staging recipient allowlist |
 | `outputs.tf` | Role and boundary ARNs, and the naming rules `bsp-portal` has to follow |
 
@@ -43,6 +44,13 @@ Related pieces in other modules:
   are put there by hand as SecureStrings. Functions read them at run time.
 - Staging functions can send mail only to the SES mailbox simulator and my own domains. SES's
   sandbox is per account, so it cannot keep staging away from real clients; this does.
+- A deploy cannot create or change CloudFront origin access controls or cache, origin request, or
+  response headers policies, because their ARNs carry neither names nor tags. It uses the origin
+  access control from `cloudfront.tf` and AWS's managed policies, and sets response headers in a
+  CloudFront Function named with its prefix.
+- A deploy cannot act on a distribution or API that carries another project's `Project` tag or
+  the other environment's `Environment` tag. An **untagged** distribution or API elsewhere in the
+  account is the one gap: a deploy could tag it as its own. Keep every one of them tagged.
 - If a deploy is refused for something legitimate, add the action in a pull request here. Do not
   widen a resource to `*`.
 
