@@ -11,7 +11,7 @@ Everything else about the portal is Terraform in that repo, applied by its deplo
 
 | File | Contents |
 | --- | --- |
-| `oidc.tf` | One deploy role per environment, trusting the account's existing GitHub OIDC provider |
+| `oidc.tf` | One deploy role per environment: staging trusts GitHub Actions, production only my own sign-in |
 | `deploy-policy.tf` | What a deploy may and may never do, and each deploy role's permissions boundary |
 | `function-boundary.tf` | The permissions boundary every function role must carry |
 | `ses.tf` | The `mail.soyka.photos` SES identity, its MAIL FROM host, and its DKIM records |
@@ -30,7 +30,7 @@ Related pieces in other modules:
 
 | | Staging | Production |
 | --- | --- | --- |
-| Assumed from | GitHub environment `staging` | GitHub environment `production`, which needs my approval |
+| Assumed from | GitHub Actions, in the GitHub environment `staging` | My own IAM Identity Center session, never GitHub |
 | Resource names start with | `bsp-staging-` | `bsp-prod-` |
 | Tags (where ARNs have no name) | `Project = bsp-portal`, `Environment = staging` | `Project = bsp-portal`, `Environment = production` |
 | IAM path for function roles | `/bsp-portal/staging/` | `/bsp-portal/production/` |
@@ -73,13 +73,30 @@ audiences include `sts.amazonaws.com` (IAM → Identity providers).
 
 Then, by hand:
 
-1. In `bsoyka/bsp-portal`, create the GitHub environments `staging` and `production`. Add me as a
-   required reviewer on `production`. Set the variable `AWS_DEPLOY_ROLE_ARN` on each from
-   `deploy_role_arns`.
+1. In `bsoyka/bsp-portal`, create the GitHub environment `staging` and set its variable
+   `AWS_DEPLOY_ROLE_ARN` from `deploy_role_arns`. There is no `production` environment: GitHub
+   only offers required reviewers on private repos to Enterprise accounts, so production is
+   deployed by hand (below).
 2. Apply [`dns/`](../dns) so the bounce host's MX and SPF and the subdomain's DMARC exist, then
    check in the SES console that `mail.soyka.photos` shows as verified with a custom MAIL FROM.
 3. Once Cloudflare DMARC Management has issued a reporting address for `soyka.photos`, add it as
    `rua` on `_dmarc.mail.soyka.photos` in `dns/email-auth.tf`.
+
+## Deploying production
+
+Production is deployed from my machine, with the production role, so it runs under the same limits
+as a staging deploy:
+
+```sh
+aws sso login
+aws sts assume-role \
+  --role-arn "$(terraform output -json deploy_role_arns | jq -r .production)" \
+  --role-session-name production-deploy
+```
+
+Export the credentials it returns (or add a profile with `role_arn` and `source_profile` to
+`~/.aws/config`), then run the production deploy from a checkout of `bsoyka/bsp-portal` at the
+commit that was tested on staging.
 
 ## Not here
 
