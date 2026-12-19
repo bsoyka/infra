@@ -29,7 +29,7 @@ data "aws_iam_policy_document" "deploy_trust_staging" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${local.repo}:environment:staging"]
+      values   = ["repo:bsoyka@37779854/bsp-portal@1502584020:environment:staging"]
     }
   }
 }
