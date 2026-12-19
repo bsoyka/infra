@@ -11,7 +11,7 @@ Everything else about the portal is Terraform in that repo, applied by its deplo
 
 | File | Contents |
 | --- | --- |
-| `oidc.tf` | The GitHub OIDC provider and one deploy role per environment |
+| `oidc.tf` | One deploy role per environment, trusting the account's existing GitHub OIDC provider |
 | `deploy-policy.tf` | What a deploy may do. Also each deploy role's permissions boundary |
 | `function-boundary.tf` | The permissions boundary every function role must carry |
 | `ses.tf` | The `mail.soyka.photos` SES identity, its MAIL FROM host, and its DKIM records |
@@ -60,7 +60,8 @@ terraform apply
 terraform output
 ```
 
-If the account already has a GitHub OIDC provider, import it first (the command is in `oidc.tf`).
+The GitHub OIDC provider already exists in the account and is only looked up, so check that its
+audiences include `sts.amazonaws.com` (IAM → Identity providers).
 
 Then, by hand:
 

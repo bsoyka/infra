@@ -1,13 +1,12 @@
 # GitHub Actions signs in to AWS with a short-lived token, so no access key
 # for deploys exists anywhere.
 #
-# An account can hold only one provider for this URL. If another project
-# already made it, import it before the first apply:
-#   terraform import aws_iam_openid_connect_provider.github \
-#     arn:aws:iam::<account>:oidc-provider/token.actions.githubusercontent.com
-resource "aws_iam_openid_connect_provider" "github" {
-  url            = "https://token.actions.githubusercontent.com"
-  client_id_list = ["sts.amazonaws.com"]
+# The account already has its GitHub OIDC provider (an account can hold only
+# one per URL), made outside this repo, so it is looked up here and not
+# managed. Its audience list has to include sts.amazonaws.com, which is what
+# aws-actions/configure-aws-credentials asks for.
+data "aws_iam_openid_connect_provider" "github" {
+  url = "https://token.actions.githubusercontent.com"
 }
 
 # Each role can be assumed only by a job in bsoyka/bsp-portal that runs in the
@@ -22,7 +21,7 @@ data "aws_iam_policy_document" "deploy_trust" {
 
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = [data.aws_iam_openid_connect_provider.github.arn]
     }
 
     condition {

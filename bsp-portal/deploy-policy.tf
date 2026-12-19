@@ -248,7 +248,7 @@ data "aws_iam_policy_document" "deploy" {
     resources = [
       "arn:aws:iam::${local.account_id}:role/bsp-portal/bsp-portal-*-deploy",
       "arn:aws:iam::${local.account_id}:policy/bsp-portal/bsp-portal-*",
-      aws_iam_openid_connect_provider.github.arn,
+      data.aws_iam_openid_connect_provider.github.arn,
     ]
   }
 
