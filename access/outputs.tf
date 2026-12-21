@@ -8,6 +8,11 @@ output "upload_aud" {
   value       = cloudflare_zero_trust_access_application.upload.aud
 }
 
+output "contacts_aud" {
+  description = "Access audience tag for contacts.bensoyka.net. Goes in bsoyka/contacts terraform.tfvars (access_aud)."
+  value       = cloudflare_zero_trust_access_application.contacts.aud
+}
+
 output "studio_aud" {
   description = "Access audience tags for Studio, by environment. The Studio function checks the JWT against its own."
   value       = { for env, app in cloudflare_zero_trust_access_application.studio : env => app.aud }

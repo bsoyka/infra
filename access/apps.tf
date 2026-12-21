@@ -42,6 +42,31 @@ resource "cloudflare_zero_trust_access_application" "upload" {
   app_launcher_visible = true
 }
 
+# contacts.bensoyka.net: my address book (bsoyka/contacts). Me in a browser,
+# and later a Mac helper by service token. Other people's phone numbers live
+# behind it, so it gets a stricter cookie than the catch-all. The function also
+# checks the JWT's audience tag (outputs.tf), that the address is mine, and
+# which service token it got.
+resource "cloudflare_zero_trust_access_application" "contacts" {
+  account_id       = local.account_id
+  name             = "Contacts"
+  type             = "self_hosted"
+  session_duration = local.session_duration
+
+  destinations = [
+    { type = "public", uri = "contacts.bensoyka.net" },
+  ]
+
+  policies = [
+    { id = cloudflare_zero_trust_access_policy.ben.id, precedence = 1 },
+    { id = cloudflare_zero_trust_access_policy.service_tokens.id, precedence = 2 },
+  ]
+
+  same_site_cookie_attribute = "strict"
+  http_only_cookie_attribute = true
+  app_launcher_visible       = true
+}
+
 # The apex is the one public page: a landing page saying what the domain is
 # for and linking to bensoyka.com (workers/workers-bensoyka-net.tf). Bypass
 # means no login and no Access JWT.

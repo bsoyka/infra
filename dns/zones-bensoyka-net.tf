@@ -3,9 +3,9 @@
 # behind Cloudflare Access -- see access/ -- so nothing new can go live
 # unprotected by accident.
 #
-# There are no hand-written records yet: the apex (landing page) and
-# upload.bensoyka.net are Workers Custom Domains (workers/workers-*.tf), which
-# manage their own DNS.
+# The apex (landing page) and upload.bensoyka.net are Workers Custom Domains
+# (workers/workers-*.tf), which manage their own DNS. contacts.bensoyka.net is
+# the one hand-written record, at the bottom of this file.
 
 locals {
   # This zone's slice of the curated zone settings (see locals.tf). A new
@@ -42,4 +42,28 @@ resource "cloudflare_zone_setting" "bensoyka_net_hsts" {
       nosniff            = true
     }
   }
+}
+
+# ------------ CONTACTS ------------
+
+# contacts.bensoyka.net: my address book (bsoyka/contacts), an API Gateway
+# custom domain. Proxied, because Access only sees requests that pass through
+# Cloudflare.
+#
+# The target is the `dns_target` output of bsoyka/contacts' own Terraform,
+# which exists only after that repo's first apply. Until it is filled in, no
+# record is made.
+locals {
+  contacts_api_target = "d-cvz3cx6u51.execute-api.us-east-1.amazonaws.com"
+}
+
+resource "cloudflare_dns_record" "bensoyka_net_contacts" {
+  count = local.contacts_api_target == "" ? 0 : 1
+
+  zone_id = local.zone_ids["bensoyka.net"]
+  name    = "contacts.bensoyka.net"
+  type    = "CNAME"
+  content = local.contacts_api_target
+  ttl     = 1
+  proxied = true
 }
