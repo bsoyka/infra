@@ -101,8 +101,10 @@ commit that was tested on staging.
 ## Not here
 
 - The hostnames' own DNS records. They point at CloudFront distributions that the first
-  `bsp-portal` deploy creates, so they are added to [`dns/`](../dns) after it. The Studio hosts
-  must be proxied (orange cloud) for Access to apply; the portal hosts are DNS-only.
+  `bsp-portal` deploy creates, so they are added to [`dns/`](../dns) after it: fill in
+  `local.bsp_portal_targets` (`zones-soyka-photos.tf`) and `local.bsp_studio_targets`
+  (`zones-bensoyka-net.tf`) from that deploy's `dns_records` output. The Studio hosts are
+  proxied (orange cloud) for Access to apply; the portal hosts are DNS-only.
 - CloudTrail and the billing alarm the portal's spec asks for are account-wide and are not part
   of this module yet.
 - Service tokens for Studio's MCP server are made by hand, like every other service token (see

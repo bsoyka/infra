@@ -67,3 +67,29 @@ resource "cloudflare_dns_record" "bensoyka_net_contacts" {
   ttl     = 1
   proxied = true
 }
+
+# ------------ STUDIO ------------
+
+# studio.bensoyka.net and studio-staging.bensoyka.net: Studio for Ben Soyka Photography
+# (bsoyka/bsp-portal), a CloudFront distribution per environment. Proxied, because Access only
+# sees requests that pass through Cloudflare (applications in ../access/apps.tf).
+#
+# Each target is the `dns_records` output of bsp-portal's deploy for that environment, which
+# exists only after its first deploy. An empty target makes no record.
+locals {
+  bsp_studio_targets = {
+    "studio-staging.bensoyka.net" = "d3t8ufkjwuz4pd.cloudfront.net"
+    "studio.bensoyka.net"         = ""
+  }
+}
+
+resource "cloudflare_dns_record" "bensoyka_net_bsp_studio" {
+  for_each = { for host, target in local.bsp_studio_targets : host => target if target != "" }
+
+  zone_id = local.zone_ids["bensoyka.net"]
+  name    = each.key
+  type    = "CNAME"
+  content = each.value
+  ttl     = 1
+  proxied = true
+}
