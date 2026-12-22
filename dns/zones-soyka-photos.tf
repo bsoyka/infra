@@ -219,3 +219,30 @@ resource "cloudflare_ruleset" "soyka_photos_redirects" {
     },
   ]
 }
+
+# ------------ CLIENT PORTAL ------------
+
+# my.soyka.photos and my-staging.soyka.photos: the client portal (bsoyka/bsp-portal), a
+# CloudFront distribution per environment. DNS-only, as ../bsp-portal/README.md says: Stripe's
+# webhooks and Apple's domain check must reach it directly, and CloudFront sets its own HSTS and
+# security headers.
+#
+# Each target is the `dns_records` output of bsp-portal's deploy for that environment, which
+# exists only after its first deploy. An empty target makes no record.
+locals {
+  bsp_portal_targets = {
+    "my-staging.soyka.photos" = "d1tmnvy74lzfb1.cloudfront.net"
+    "my.soyka.photos"         = ""
+  }
+}
+
+resource "cloudflare_dns_record" "soyka_photos_bsp_portal" {
+  for_each = { for host, target in local.bsp_portal_targets : host => target if target != "" }
+
+  zone_id = local.zone_ids["soyka.photos"]
+  name    = each.key
+  type    = "CNAME"
+  content = each.value
+  ttl     = 1
+  proxied = false
+}
