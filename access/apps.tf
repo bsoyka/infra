@@ -107,7 +107,7 @@ resource "cloudflare_zero_trust_access_application" "studio" {
     { id = cloudflare_zero_trust_access_policy.ben.id, precedence = 1 },
   ]
 
-  same_site_cookie_attribute = "strict"
+  same_site_cookie_attribute = "lax"
   http_only_cookie_attribute = true
   app_launcher_visible       = each.key == "production"
 }
