@@ -41,6 +41,9 @@ locals {
     # SES from mail.soyka.photos (bsoyka/bsp-portal).
     "bounce.mail.soyka.photos" = { zone = "soyka.photos", content = "v=spf1 include:amazonses.com -all", ttl = 1 }
 
+    # The same for its newsletters, sent from news.soyka.photos.
+    "bounce.news.soyka.photos" = { zone = "soyka.photos", content = "v=spf1 include:amazonses.com -all", ttl = 1 }
+
     # Return address for the soyka.photos contact form (Cloudflare Email Sending,
     # which quotes this itself)
     "cf-bounce.soyka.photos" = { zone = "soyka.photos", content = "\"v=spf1 include:_spf.mx.cloudflare.net ~all\"", ttl = 1 }
@@ -68,6 +71,9 @@ locals {
     # issues the address per zone in the dashboard, so add it here once
     # soyka.photos has one. Moves to p=reject after the reports are clean.
     "_dmarc.mail.soyka.photos" = { zone = "soyka.photos", content = "v=DMARC1; p=quarantine; adkim=s; aspf=s", ttl = 1 }
+
+    # Its newsletters, the same way.
+    "_dmarc.news.soyka.photos" = { zone = "soyka.photos", content = "v=DMARC1; p=quarantine; adkim=s; aspf=s", ttl = 1 }
 
     # Zones that send nothing.
     "_dmarc.bensoyka.net"                              = { zone = "bensoyka.net", content = "v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s;", ttl = 1 }
@@ -116,7 +122,7 @@ locals {
     }
   }
 
-  # The client portal's SES DKIM records (mail.soyka.photos) are not listed
+  # The client portal's SES DKIM records (mail. and news.soyka.photos) are not listed
   # here: SES issues their selectors when the identity is created, so they are
   # made in ../bsp-portal from the identity itself.
 
