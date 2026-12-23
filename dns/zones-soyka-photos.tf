@@ -129,6 +129,21 @@ resource "cloudflare_dns_record" "soyka_photos_cf_bounce_mx" {
   proxied  = false
 }
 
+# Where clients' replies to Studio go: Amazon SES receives them for the client
+# portal (bsoyka/bsp-portal), one name for each environment. Mail to
+# soyka.photos itself still goes to Fastmail, above.
+resource "cloudflare_dns_record" "soyka_photos_reply_mx" {
+  for_each = toset(["reply-staging.mail.soyka.photos", "reply.mail.soyka.photos"])
+
+  zone_id  = local.zone_ids["soyka.photos"]
+  name     = each.key
+  type     = "MX"
+  content  = "inbound-smtp.us-east-1.amazonaws.com"
+  priority = 10
+  ttl      = 1
+  proxied  = false
+}
+
 # Photography newsletters, sent with EmailOctopus: bounces, links, and proof that
 # I own the domain. DKIM is in email-auth.tf.
 resource "cloudflare_dns_record" "soyka_photos_emailoctopus_cname" {
@@ -149,6 +164,17 @@ resource "cloudflare_dns_record" "soyka_photos_emailoctopus_cname" {
 resource "cloudflare_dns_record" "soyka_photos_bounce_mail_mx" {
   zone_id  = local.zone_ids["soyka.photos"]
   name     = "bounce.mail.soyka.photos"
+  type     = "MX"
+  content  = "feedback-smtp.us-east-1.amazonses.com"
+  priority = 10
+  ttl      = 1
+  proxied  = false
+}
+
+# The same for its newsletters, sent from news.soyka.photos.
+resource "cloudflare_dns_record" "soyka_photos_bounce_news_mx" {
+  zone_id  = local.zone_ids["soyka.photos"]
+  name     = "bounce.news.soyka.photos"
   type     = "MX"
   content  = "feedback-smtp.us-east-1.amazonses.com"
   priority = 10

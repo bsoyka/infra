@@ -25,6 +25,10 @@ locals {
   mail_domain      = "mail.soyka.photos"
   mail_from_domain = "bounce.mail.soyka.photos"
 
+  # The same for newsletters, kept apart so their reputation is their own.
+  news_domain      = "news.soyka.photos"
+  news_from_domain = "bounce.news.soyka.photos"
+
   # Where a staging function may send mail: the SES mailbox simulator and my
   # own addresses. SES's sandbox is per account, not per environment, so this
   # is what keeps staging from emailing a real client.

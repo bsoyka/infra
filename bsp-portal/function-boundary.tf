@@ -42,6 +42,18 @@ data "aws_iam_policy_document" "function_boundary" {
     ]
   }
 
+  # The only files a function may ever delete: proofs and zips in the photos
+  # bucket, which can be made again. Never a final photo, a signed document, or
+  # a receipt. The bucket keeps what was deleted for 30 days.
+  statement {
+    sid     = "DeleteProofsAndZips"
+    actions = ["s3:DeleteObject"]
+    resources = [
+      for folder in ["incoming/proofs", "photos/proofs", "photos/zips"] :
+      "arn:aws:s3:::${each.value.prefix}photos-*/${folder}/*"
+    ]
+  }
+
   statement {
     sid       = "OwnLogs"
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
@@ -54,6 +66,18 @@ data "aws_iam_policy_document" "function_boundary" {
     sid       = "OwnFunctions"
     actions   = ["lambda:InvokeFunction"]
     resources = ["arn:aws:lambda:${local.region}:${local.account_id}:function:${each.value.prefix}*"]
+  }
+
+  # Mail that came in, and what was attached to it. The hourly job
+  # (bsoyka/bsp-portal) deletes files a year after their session, and both once
+  # someone is marked under 13. Nothing else in that bucket.
+  statement {
+    sid     = "DeleteMailFiles"
+    actions = ["s3:DeleteObject"]
+    resources = [
+      "arn:aws:s3:::${each.value.prefix}mail-*/files/*",
+      "arn:aws:s3:::${each.value.prefix}mail-*/raw/*",
+    ]
   }
 
   statement {
@@ -96,12 +120,14 @@ data "aws_iam_policy_document" "function_boundary" {
     }
   }
 
-  # Mail from the portal's sending subdomain only.
+  # Mail from the portal's two sending subdomains only. Which functions may use
+  # the newsletters' one is narrower, and is set in bsoyka/bsp-portal.
   statement {
     sid       = "SendMail"
     actions   = ["ses:SendEmail", "ses:SendRawEmail"]
     resources = [
       aws_sesv2_email_identity.portal.arn,
+      aws_sesv2_email_identity.news.arn,
       "arn:aws:ses:${local.region}:${local.account_id}:configuration-set/${each.value.prefix}*",
       "arn:aws:ses:${local.region}:${local.account_id}:template/${each.value.prefix}*",
     ]
