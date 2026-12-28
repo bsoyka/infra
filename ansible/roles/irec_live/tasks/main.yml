@@ -59,15 +59,36 @@
     mode: "0644"
 
 # Also gets the deploy key the checkout below signs in with. The unit retries
-# for ever, so the play gives up on it after ten minutes
-# (journalctl -u irec-live-secrets says why).
-- name: Fetch the secrets
+# for ever and counts as "starting" all the while, so starting it proves
+# nothing: the play waits for a fetch that finished after this point, and
+# stops here (before anything is restarted) if none does within five minutes.
+# journalctl -u irec-live-secrets says why.
+- name: Reload systemd for the secrets unit
   ansible.builtin.systemd_service:
-    name: irec-live-secrets
-    state: started
     daemon_reload: true
+
+# The script writes /run/irec-live/env last, as a new file, on every fetch that worked.
+- name: Note when the secrets were last fetched
+  ansible.builtin.stat:
+    path: /run/irec-live/env
+  register: irec_live_secrets_before
+
+- name: Fetch the secrets
+  ansible.builtin.command: systemctl start --no-block irec-live-secrets
   changed_when: false
-  timeout: 600
+
+- name: Wait for a fetch that worked
+  ansible.builtin.stat:
+    path: /run/irec-live/env
+  register: irec_live_secrets_after
+  until:
+    - irec_live_secrets_after.stat.exists
+    - >-
+      not irec_live_secrets_before.stat.exists
+      or irec_live_secrets_after.stat.mtime > irec_live_secrets_before.stat.mtime
+      or irec_live_secrets_after.stat.inode != irec_live_secrets_before.stat.inode
+  retries: 30
+  delay: 10
 
 - name: Install uv
   ansible.builtin.import_tasks: uv.yml

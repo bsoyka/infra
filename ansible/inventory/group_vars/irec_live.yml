@@ -5,7 +5,7 @@ common_unattended_origins_patterns:
   - "origin=Debian,codename=${distro_codename}-security,label=Debian-Security"
   - "origin=cloudflared"
 
-# A kernel or library update that needs a reboot gets one at 4 a.m. Central
+# An update that asks for a reboot (in practice a new kernel) gets one at 4 a.m. Central
 # (the machine's clock is America/Chicago), an hour after updates install.
 # Nobody is in a meeting then, and both services start again on their own.
 common_unattended_automatic_reboot: true
