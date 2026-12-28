@@ -33,23 +33,33 @@
       loop: "{{ irec_live_state_files }}"
       register: irec_live_state_local
 
-    - name: Stop the server
-      ansible.builtin.systemd_service:
-        name: irec-live
-        state: stopped
+    - name: Assert that folder holds the tool's state
+      ansible.builtin.assert:
+        that: (irec_live_state_local.results | selectattr('item', 'equalto', 'state.json') | first).stat.exists
+        fail_msg: "No state.json in {{ laptop }}: nothing was touched"
+        quiet: true
 
-    - name: Copy each state file that exists
-      ansible.builtin.copy:
-        src: "{{ item.stat.path }}"
-        dest: "{{ irec_live_state_dir }}/{{ item.item }}"
-        owner: irec
-        group: irec
-        mode: "0600"
-      loop: "{{ irec_live_state_local.results | selectattr('stat.exists') | list }}"
-      loop_control:
-        label: "{{ item.item }}"
+    - name: Copy with the server stopped
+      block:
+        - name: Stop the server
+          ansible.builtin.systemd_service:
+            name: irec-live
+            state: stopped
 
-    - name: Start the server
-      ansible.builtin.systemd_service:
-        name: irec-live
-        state: started
+        # A file already on the machine is kept beside the new one, with the time in its name.
+        - name: Copy each state file that exists
+          ansible.builtin.copy:
+            src: "{{ item.stat.path }}"
+            dest: "{{ irec_live_state_dir }}/{{ item.item }}"
+            owner: irec
+            group: irec
+            mode: "0600"
+            backup: true
+          loop: "{{ irec_live_state_local.results | selectattr('stat.exists') | list }}"
+          loop_control:
+            label: "{{ item.item }}"
+      always:
+        - name: Start the server
+          ansible.builtin.systemd_service:
+            name: irec-live
+            state: started
