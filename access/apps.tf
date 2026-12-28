@@ -67,6 +67,30 @@ resource "cloudflare_zero_trust_access_application" "contacts" {
   app_launcher_visible       = true
 }
 
+# irec.bensoyka.net: IREC Live (bsoyka/irec-live), my tool for running IREC
+# meetings. It holds other people's attendance and can write to the team's
+# sheet, so only me, no service tokens, and a stricter cookie than the
+# catch-all. The server also checks the JWT's audience tag (outputs.tf) and
+# that the address is mine.
+resource "cloudflare_zero_trust_access_application" "irec" {
+  account_id       = local.account_id
+  name             = "IREC Live"
+  type             = "self_hosted"
+  session_duration = local.session_duration
+
+  destinations = [
+    { type = "public", uri = "irec.bensoyka.net" },
+  ]
+
+  policies = [
+    { id = cloudflare_zero_trust_access_policy.ben.id, precedence = 1 },
+  ]
+
+  same_site_cookie_attribute = "strict"
+  http_only_cookie_attribute = true
+  app_launcher_visible       = true
+}
+
 # The apex is the one public page: a landing page saying what the domain is
 # for and linking to bensoyka.com (workers/workers-bensoyka-net.tf). Bypass
 # means no login and no Access JWT.
