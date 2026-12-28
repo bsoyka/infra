@@ -1,0 +1,60 @@
+- name: Read the active swap areas
+  ansible.builtin.command: swapon --noheadings --show=NAME
+  register: irec_live_verify_swaps
+  changed_when: false
+
+- name: Assert the swap file is on
+  ansible.builtin.assert:
+    that: "'/swapfile' in irec_live_verify_swaps.stdout_lines"
+    quiet: true
+
+# A request with no Access token must get nothing. The server reads the sheet
+# before it starts listening, so give it a moment.
+- name: Assert the server refuses a request without an Access token
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8027/
+    status_code: 403
+  register: irec_live_refusal
+  until: irec_live_refusal.status == 403
+  retries: 12
+  delay: 5
+
+- name: Assert the tunnel is connected
+  ansible.builtin.uri:
+    url: http://127.0.0.1:20241/ready
+  register: irec_live_ready
+  until: irec_live_ready.status == 200
+  retries: 12
+  delay: 5
+
+- name: Read the secret files' modes
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  register: irec_live_secret_files
+  loop:
+    - /run/irec-live/env
+    - /run/irec-live/tunnel-token
+    - /run/irec-live/repo-deploy-key
+    - /run/irec-live/cad-deploy-key
+    - "{{ irec_live_data_dir }}/.google-token.json"
+
+- name: Assert only their owners can read the secret files
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.mode == '0600'
+    fail_msg: "{{ item.item }} is missing or not mode 0600"
+    quiet: true
+  loop: "{{ irec_live_secret_files.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Read the upgrade watch's state
+  ansible.builtin.systemd_service:
+    name: cloudflared-upgraded.path
+  register: irec_live_upgrade_watch
+
+- name: Assert cloudflared is restarted after an upgrade
+  ansible.builtin.assert:
+    that: irec_live_upgrade_watch.status.ActiveState == 'active'
+    quiet: true

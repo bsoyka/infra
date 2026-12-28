@@ -1,0 +1,12 @@
+# The `common` role's update sources, for a Debian cloud instance: Debian's
+# security patterns and Cloudflare's repository (for cloudflared).
+common_unattended_origins_patterns:
+  - "origin=Debian,codename=${distro_codename},label=Debian-Security"
+  - "origin=Debian,codename=${distro_codename}-security,label=Debian-Security"
+  - "origin=cloudflared"
+
+# An update that asks for a reboot (in practice a new kernel) gets one at 4 a.m. Central
+# (the machine's clock is America/Chicago), an hour after updates install.
+# Nobody is in a meeting then, and both services start again on their own.
+common_unattended_automatic_reboot: true
+common_unattended_automatic_reboot_time: "04:00"

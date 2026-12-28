@@ -17,6 +17,8 @@ common_unattended_origins_patterns:
   - "origin=Raspberry Pi Foundation,codename=${distro_codename}"
   - "origin=Tailscale"
 common_unattended_automatic_reboot: false
+# When to reboot if automatic reboots are on ("HH:MM", the machine's time). False: straight away.
+common_unattended_automatic_reboot_time: false
 common_unattended_remove_unused_dependencies: true
 common_unattended_remove_unused_kernel_packages: true
 

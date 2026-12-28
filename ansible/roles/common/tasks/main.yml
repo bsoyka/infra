@@ -18,6 +18,7 @@
   vars:
     unattended_origins_patterns: "{{ common_unattended_origins_patterns }}"
     unattended_automatic_reboot: "{{ common_unattended_automatic_reboot }}"
+    unattended_automatic_reboot_time: "{{ common_unattended_automatic_reboot_time }}"
     unattended_remove_unused_dependencies: "{{ common_unattended_remove_unused_dependencies }}"
     unattended_remove_unused_kernel_packages: "{{ common_unattended_remove_unused_kernel_packages }}"
     unattended_systemd_timer_override: "{{ common_unattended_timer_override }}"

@@ -1,0 +1,65 @@
+# One-off, at cutover: move the tool's own state files from the laptop to the
+# machine. Not part of site.yml. The files pass through the Ansible bucket
+# (private, encrypted, emptied daily) like every other module.
+#
+#   env AWS_PROFILE=admin uv run ansible-playbook irec-live-state.yml -e laptop=$HOME/personal/irec-live
+#
+# The server is stopped first: it keeps its state in memory and would write
+# the old one back over these. A file the laptop doesn't have is skipped.
+- name: Copy IREC Live's state files up
+  hosts: irec_live
+  vars:
+    # The role's default, repeated: this play doesn't load the role.
+    irec_live_state_dir: /var/lib/irec-live
+    irec_live_state_files:
+      - state.json
+      - done.json
+      - when2meet-ties.json
+      - milestone-ties.json
+      - milestone-presenters.json
+      - zlinks.json
+  tasks:
+    - name: Assert the laptop's folder was given
+      ansible.builtin.assert:
+        that: laptop is defined and laptop | length > 0
+        fail_msg: "Add -e laptop=/path/to/irec-live (the folder holding state.json)"
+        quiet: true
+
+    - name: See which state files the laptop has
+      ansible.builtin.stat:
+        path: "{{ laptop }}/{{ item }}"
+      delegate_to: localhost
+      become: false
+      loop: "{{ irec_live_state_files }}"
+      register: irec_live_state_local
+
+    - name: Assert that folder holds the tool's state
+      ansible.builtin.assert:
+        that: (irec_live_state_local.results | selectattr('item', 'equalto', 'state.json') | first).stat.exists
+        fail_msg: "No state.json in {{ laptop }}: nothing was touched"
+        quiet: true
+
+    - name: Copy with the server stopped
+      block:
+        - name: Stop the server
+          ansible.builtin.systemd_service:
+            name: irec-live
+            state: stopped
+
+        # A file already on the machine is kept beside the new one, with the time in its name.
+        - name: Copy each state file that exists
+          ansible.builtin.copy:
+            src: "{{ item.stat.path }}"
+            dest: "{{ irec_live_state_dir }}/{{ item.item }}"
+            owner: irec
+            group: irec
+            mode: "0600"
+            backup: true
+          loop: "{{ irec_live_state_local.results | selectattr('stat.exists') | list }}"
+          loop_control:
+            label: "{{ item.item }}"
+      always:
+        - name: Start the server
+          ansible.builtin.systemd_service:
+            name: irec-live
+            state: started
