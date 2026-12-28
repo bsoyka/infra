@@ -29,3 +29,21 @@
     dest: /etc/systemd/system/cloudflared.service
     mode: "0644"
   notify: Restart cloudflared
+
+# Unattended upgrades install a new cloudflared but nothing restarts ours (the
+# unit is this role's, not the package's), so a path unit does.
+- name: Install the units that restart cloudflared after an upgrade
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/systemd/system/{{ item }}
+    mode: "0644"
+  loop:
+    - cloudflared-upgraded.path
+    - cloudflared-upgraded.service
+
+- name: Ensure the upgrade watch is enabled and running
+  ansible.builtin.systemd_service:
+    name: cloudflared-upgraded.path
+    enabled: true
+    state: started
+    daemon_reload: true

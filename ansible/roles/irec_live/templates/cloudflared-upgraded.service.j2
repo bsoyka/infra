@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Restart cloudflared after an upgrade
+
+[Service]
+Type=oneshot
+# Let dpkg finish first. try-restart leaves a stopped tunnel stopped.
+ExecStartPre=/usr/bin/sleep 30
+ExecStart=/usr/bin/systemctl try-restart cloudflared.service
