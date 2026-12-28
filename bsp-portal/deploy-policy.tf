@@ -91,6 +91,15 @@ data "aws_iam_policy_document" "deploy" {
     resources = local.named_arns[each.key]
   }
 
+  # A firewall that uses AWS's own rule groups: CreateWebACL and UpdateWebACL
+  # are also checked against this, which names no rule group and no
+  # environment. It lets the role refer to AWS's rules, and nothing else.
+  statement {
+    sid       = "FirewallManagedRules"
+    actions   = ["wafv2:CreateWebACL", "wafv2:UpdateWebACL"]
+    resources = ["arn:aws:wafv2:us-east-1:${local.account_id}:global/managedruleset/*/*"]
+  }
+
   # Resources whose ARNs carry no name: created only with this environment's
   # tags, and changed only when they already carry them.
   #
@@ -382,6 +391,15 @@ data "aws_iam_policy_document" "deploy_boundary" {
       "arn:aws:iam::${local.account_id}:role${local.iam_path[each.key]}*",
       "arn:aws:iam::${local.account_id}:policy${local.iam_path[each.key]}*",
     ])
+  }
+
+  # A firewall that uses AWS's own rule groups: CreateWebACL and UpdateWebACL
+  # are also checked against this, which names no rule group and no
+  # environment. It lets the role refer to AWS's rules, and nothing else.
+  statement {
+    sid       = "FirewallManagedRules"
+    actions   = ["wafv2:CreateWebACL", "wafv2:UpdateWebACL"]
+    resources = ["arn:aws:wafv2:us-east-1:${local.account_id}:global/managedruleset/*/*"]
   }
 
   # Tag-scoped services and reads. The tag rules themselves are in the allows
