@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Watch for an upgraded cloudflared
+
+[Path]
+# apt replaces the binary; the running tunnel would keep the old one.
+PathChanged=/usr/bin/cloudflared
+
+[Install]
+WantedBy=multi-user.target

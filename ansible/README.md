@@ -51,7 +51,8 @@ There is no CI pipeline -- runs happen locally. `site.yml` covers both machines;
 - `roles/common` wraps `hifis.toolkit.unattended_upgrades` with `import_role` and passes it the
   `common_unattended_*` variables. Setting the update sources *replaces* the role's defaults, so
   Debian's security sources are listed explicitly alongside Raspberry Pi and Tailscale.
-- Unattended upgrades never reboot on their own. Package lists refresh around 02:30 and upgrades
+- Unattended upgrades never reboot `groundstation` on their own (`irec-live` does, at 4 a.m.:
+  [below](#updates)). Package lists refresh around 02:30 and upgrades
   install around 03:00 (Central), clear of Home Assistant's nightly backup.
 - The checks in `roles/common/tasks/verify.yml` are skipped in `--check` mode, since nothing has
   been written yet on a first run.
@@ -99,22 +100,27 @@ After `access/`, `bsoyka/irec-live`'s Terraform and secrets, and [`../irec`](../
 has the order). Commands run from this directory unless they say otherwise.
 
 1. Make the deploy key for the checkout, store the private half, give GitHub the public half
-   (read-only is `gh`'s default), and delete both files:
+   (read-only is `gh`'s default), and delete both files. The key is made in a folder of its own
+   outside every repository (this one is public), so no `git add` can pick it up:
 
 ```sh
-ssh-keygen -t ed25519 -N '' -C irec-live-repo -f repo-deploy-key
+mkdir -m 700 ~/irec-live-keys
 ```
 
 ```sh
-aws ssm put-parameter --profile admin --region us-east-1 --type SecureString --overwrite --name /irec-live/repo-deploy-key --value file://repo-deploy-key
+ssh-keygen -t ed25519 -N '' -C irec-live-repo -f ~/irec-live-keys/repo-deploy-key
 ```
 
 ```sh
-gh repo deploy-key add repo-deploy-key.pub --repo bsoyka/irec-live --title irec-live
+aws ssm put-parameter --profile admin --region us-east-1 --type SecureString --overwrite --name /irec-live/repo-deploy-key --value file://$HOME/irec-live-keys/repo-deploy-key
 ```
 
 ```sh
-rm repo-deploy-key repo-deploy-key.pub
+gh repo deploy-key add ~/irec-live-keys/repo-deploy-key.pub --repo bsoyka/irec-live --title irec-live
+```
+
+```sh
+rm -r ~/irec-live-keys
 ```
 
 2. In `inventory/host_vars/irec-live/vars.yml`, fill in `ansible_aws_ssm_instance_id` (the
@@ -160,4 +166,15 @@ machine:
 aws ssm start-session --profile admin --region us-east-1 --target INSTANCE_ID
 ```
 
-Unattended upgrades never reboot this machine either, so a new kernel waits for a reboot by hand.
+### Updates
+
+Everything that faces the internet is both updated and restarted without me:
+
+- **Debian and `cloudflared`**: unattended upgrades, around 03:00 Central. When one needs a reboot
+  (a new kernel), the machine reboots at 04:00 Central; the secrets fetch retries until Parameter
+  Store answers, and both services start again on their own.
+- **`cloudflared`** isn't restarted by its package, so `cloudflared-upgraded.path` watches the
+  binary and restarts the tunnel when apt replaces it.
+- **The SSM agent** (the only way in) isn't from an apt repository: a Systems Manager association
+  in `bsoyka/irec-live`'s Terraform updates it every week.
+- **The server** changes only when the playbook is run.

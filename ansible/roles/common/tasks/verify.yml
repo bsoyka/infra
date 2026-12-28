@@ -41,12 +41,14 @@
   ansible.builtin.assert:
     that:
       - (common_reboot_line in common_apt_config.stdout_lines) == (common_unattended_automatic_reboot | bool)
+      - not common_unattended_automatic_reboot_time or common_reboot_time_line in common_apt_config.stdout_lines
       - (common_deps_line in common_apt_config.stdout_lines) == (common_unattended_remove_unused_dependencies | bool)
       - (common_kernels_line in common_apt_config.stdout_lines) == (common_unattended_remove_unused_kernel_packages | bool)
     fail_msg: Automatic-Reboot or Remove-Unused-* doesn't match the common_unattended_* settings
     quiet: true
   vars:
     common_reboot_line: 'Unattended-Upgrade::Automatic-Reboot "true";'
+    common_reboot_time_line: 'Unattended-Upgrade::Automatic-Reboot-Time "{{ common_unattended_automatic_reboot_time }}";'
     common_deps_line: 'Unattended-Upgrade::Remove-Unused-Dependencies "true";'
     common_kernels_line: 'Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";'
 

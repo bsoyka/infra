@@ -58,13 +58,16 @@
     dest: /etc/systemd/system/irec-live-secrets.service
     mode: "0644"
 
-# Also gets the deploy key the checkout below signs in with.
+# Also gets the deploy key the checkout below signs in with. The unit retries
+# for ever, so the play gives up on it after ten minutes
+# (journalctl -u irec-live-secrets says why).
 - name: Fetch the secrets
   ansible.builtin.systemd_service:
     name: irec-live-secrets
     state: started
     daemon_reload: true
   changed_when: false
+  timeout: 600
 
 - name: Install uv
   ansible.builtin.import_tasks: uv.yml
