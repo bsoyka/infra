@@ -1,2 +1,5 @@
 - name: Servers
   ansible.builtin.import_playbook: playbooks/servers.yml
+
+- name: IREC Live
+  ansible.builtin.import_playbook: playbooks/irec-live.yml

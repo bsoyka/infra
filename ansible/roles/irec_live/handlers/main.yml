@@ -1,0 +1,11 @@
+- name: Restart cloudflared
+  ansible.builtin.systemd_service:
+    name: cloudflared
+    state: restarted
+    daemon_reload: true
+
+- name: Restart irec-live
+  ansible.builtin.systemd_service:
+    name: irec-live
+    state: restarted
+    daemon_reload: true

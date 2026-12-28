@@ -1,0 +1,2 @@
+# Addresses and other host settings that stay on this machine.
+inventory/host_vars/*/local.yml

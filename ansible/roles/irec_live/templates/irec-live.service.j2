@@ -1,0 +1,59 @@
+# {{ ansible_managed }}
+[Unit]
+Description=IREC Live
+Requires=irec-live-secrets.service
+Wants=network-online.target
+After=network-online.target irec-live-secrets.service
+StartLimitIntervalSec=0
+
+[Service]
+User=irec
+Group=irec
+WorkingDirectory={{ irec_live_dir }}
+ExecStart={{ irec_live_dir }}/.venv/bin/python {{ irec_live_dir }}/server.py
+Restart=on-failure
+RestartSec=10
+# The CAD conversion is a child process that volunteers for the OOM killer; the
+# default (stop) would take the server down with it.
+OOMPolicy=continue
+
+EnvironmentFile=/run/irec-live/env
+Environment=IREC_HOSTED=1
+Environment=IREC_HOST={{ irec_live_host }}
+Environment=IREC_DATA_DIR={{ irec_live_data_dir }}
+Environment=IREC_ACCESS_AUD={{ irec_live_access_aud }}
+Environment=IREC_ACCESS_TEAM={{ irec_live_access_team }}
+Environment=IREC_ACCESS_EMAILS={{ irec_live_access_emails | join(',') }}
+Environment=IREC_CAD_KEY_FILE=/run/irec-live/cad-deploy-key
+Environment=HOME={{ irec_live_data_dir }}
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+
+# The instance's AWS role can read every secret above, and the server needs
+# none of it.
+IPAddressDeny=169.254.169.254 fd00:ec2::254
+
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths={{ irec_live_data_dir }}
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectProc=invisible
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
