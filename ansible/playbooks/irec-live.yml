@@ -1,0 +1,5 @@
+- name: Configure IREC Live
+  hosts: irec_live
+  roles:
+    - common
+    - irec_live

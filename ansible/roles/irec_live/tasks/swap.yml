@@ -1,0 +1,30 @@
+- name: Create the swap file
+  ansible.builtin.command:
+    cmd: fallocate -l {{ irec_live_swap_size }} /swapfile
+    creates: /swapfile
+
+- name: Restrict the swap file
+  ansible.builtin.file:
+    path: /swapfile
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Read the active swap areas
+  ansible.builtin.command: swapon --noheadings --show=NAME
+  register: irec_live_swaps
+  changed_when: false
+  check_mode: false
+
+- name: Format and turn on the swap file
+  ansible.builtin.command: "{{ item }}"
+  loop:
+    - mkswap /swapfile
+    - swapon /swapfile
+  when: "'/swapfile' not in irec_live_swaps.stdout_lines"
+  changed_when: true
+
+- name: Turn the swap file on at boot
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    line: /swapfile none swap sw 0 0

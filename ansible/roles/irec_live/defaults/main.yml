@@ -1,0 +1,29 @@
+irec_live_repo: git@github.com:bsoyka/irec-live.git
+irec_live_version: main
+irec_live_dir: /opt/irec-live
+irec_live_data_dir: /var/lib/irec-live
+irec_live_python_dir: /opt/irec-live-python
+
+irec_live_host: irec.bensoyka.net
+irec_live_access_team: soyka.cloudflareaccess.com
+# The `irec_aud` output of ../../../access.
+irec_live_access_aud: ""
+# The `ben_emails` output of ../../../access, as a list. Set it in the gitignored
+# inventory/host_vars/irec-live/local.yml.
+irec_live_access_emails: []
+
+irec_live_swap_size: 2G
+
+# uv isn't in Debian 13, so it comes from its GitHub release, pinned by digest.
+irec_live_uv_version: 0.14.0
+irec_live_uv_sha256: 8c02faed8eca1fba99194a9ee56c4795ff78d894bb28559cc2898257d7a88fef
+
+# Cloudflare's apt signing key, pinned by digest. Fingerprint:
+# CC94 B39C 77AE 7342 A68B 8962 8A68 2D30 8D4E 5E73
+irec_live_cloudflare_key_sha256: 1bd95f4082b320d541bee351560fc2765aa9f9cd8efa4c9e32135e63f252721d
+
+# GitHub's SSH host key (https://api.github.com/meta), so neither checkout
+# trusts whatever answers first.
+irec_live_github_host_key: >-
+  github.com ssh-ed25519
+  AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl

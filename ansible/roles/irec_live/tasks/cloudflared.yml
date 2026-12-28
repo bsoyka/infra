@@ -1,0 +1,31 @@
+- name: Add Cloudflare's apt signing key
+  ansible.builtin.get_url:
+    url: https://pkg.cloudflare.com/cloudflare-main.gpg
+    dest: /usr/share/keyrings/cloudflare-main.gpg
+    checksum: sha256:{{ irec_live_cloudflare_key_sha256 }}
+    mode: "0644"
+
+- name: Add Cloudflare's cloudflared repository
+  ansible.builtin.deb822_repository:
+    name: cloudflared
+    types: deb
+    uris: https://pkg.cloudflare.com/cloudflared
+    suites: any
+    components: main
+    architectures: arm64
+    signed_by: /usr/share/keyrings/cloudflare-main.gpg
+  register: irec_live_cloudflared_repo
+
+- name: Ensure cloudflared is installed
+  ansible.builtin.apt:
+    name: cloudflared
+    state: present
+    update_cache: "{{ irec_live_cloudflared_repo is changed }}"
+  notify: Restart cloudflared
+
+- name: Install the cloudflared unit
+  ansible.builtin.template:
+    src: cloudflared.service.j2
+    dest: /etc/systemd/system/cloudflared.service
+    mode: "0644"
+  notify: Restart cloudflared
