@@ -16,4 +16,5 @@ Terraform's version is pinned in `mise.toml`; Ansible's is pinned in `ansible/uv
 | [`access/`](access) | Cloudflare Access for `bensoyka.net`, the domain for my own tools |
 | [`bsp-portal/`](bsp-portal) | Deploy roles, permission boundaries, and the mail identity for [bsoyka/bsp-portal](https://github.com/bsoyka/bsp-portal) |
 | [`contacts/`](contacts) | The TLS certificate for [bsoyka/contacts](https://github.com/bsoyka/contacts), my address book at `contacts.bensoyka.net` |
-| [`ansible/`](ansible) | Ansible for the always-on machines (currently the Home Assistant Pi, `groundstation`) |
+| [`irec/`](irec) | The Cloudflare Tunnel for [bsoyka/irec-live](https://github.com/bsoyka/irec-live) at `irec.bensoyka.net` |
+| [`ansible/`](ansible) | Ansible for the always-on machines: the Home Assistant Pi (`groundstation`) and the IREC Live instance (`irec-live`) |

@@ -4,8 +4,8 @@
 # unprotected by accident.
 #
 # The apex (landing page) and upload.bensoyka.net are Workers Custom Domains
-# (workers/workers-*.tf), which manage their own DNS. contacts.bensoyka.net is
-# the one hand-written record, at the bottom of this file.
+# (workers/workers-*.tf), which manage their own DNS. The hand-written records
+# (contacts, Studio, IREC Live) are at the bottom of this file.
 
 locals {
   # This zone's slice of the curated zone settings (see locals.tf). A new
@@ -90,6 +90,29 @@ resource "cloudflare_dns_record" "bensoyka_net_bsp_studio" {
   name    = each.key
   type    = "CNAME"
   content = each.value
+  ttl     = 1
+  proxied = true
+}
+
+# ------------ IREC LIVE ------------
+
+# irec.bensoyka.net: IREC Live (bsoyka/irec-live), on an EC2 instance with no
+# inbound ports, reached through a Cloudflare Tunnel (../irec). Proxied, which
+# a tunnel requires and which puts Access in front (../access/apps.tf).
+#
+# The ID is the `tunnel_id` output of ../irec, which exists only after its
+# first apply. Until it is filled in, no record is made.
+locals {
+  irec_tunnel_id = ""
+}
+
+resource "cloudflare_dns_record" "bensoyka_net_irec" {
+  count = local.irec_tunnel_id == "" ? 0 : 1
+
+  zone_id = local.zone_ids["bensoyka.net"]
+  name    = "irec.bensoyka.net"
+  type    = "CNAME"
+  content = "${local.irec_tunnel_id}.cfargotunnel.com"
   ttl     = 1
   proxied = true
 }
