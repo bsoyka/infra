@@ -15,6 +15,7 @@ Assistant, and `irec-live`, the EC2 instance behind `irec.bensoyka.net`
 | `site.yml` | Entry point; imports everything in `playbooks/` |
 | `playbooks/servers.yml` | Applies the `common` role to the `servers` group |
 | `playbooks/irec-live.yml` | Applies the `common` and `irec_live` roles to the `irec_live` group |
+| `irec-live-state.yml` | One-off at cutover: copies IREC Live's state files up from the laptop (not part of `site.yml`) |
 | `inventory/hosts.yml` | Hosts and groups (`servers`, `home_assistant`, `print_server`, `irec_live`) |
 | `inventory/group_vars/`, `inventory/host_vars/` | Group and per-host settings |
 | `roles/common/` | Timezone, base packages, and unattended upgrades (with read-only checks in `tasks/verify.yml`) |
@@ -157,6 +158,14 @@ env AWS_PROFILE=admin uv run ansible-playbook site.yml --limit irec-live
 
 If Ansible on macOS dies with `A worker was found in a dead state`, add
 `OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES` after `env`.
+
+6. Once, at cutover, copy the laptop's state files up (ticks, pairings, presenters, short links).
+   Stop the laptop's server first. This stops the server on the machine, copies each file the
+   laptop has into the data directory as `irec`, and starts it again:
+
+```sh
+env AWS_PROFILE=admin uv run ansible-playbook irec-live-state.yml -e laptop=$HOME/personal/irec-live
+```
 
 Run it again to deploy a new version of the server. After changing a parameter, restart the
 service that reads it (`irec-live`, or `cloudflared` for the tunnel token) from a shell on the
