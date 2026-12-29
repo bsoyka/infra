@@ -13,7 +13,7 @@ on `bensoyka.com`.
 | `Upload (share.bensoyka.com)` | `upload.bensoyka.net` | Ben, service tokens (the Worker only accepts the `share` CLI's), and anyone in `upload_guests` |
 | `Contacts` | `contacts.bensoyka.net` | Ben, and service tokens (the function only accepts its own), with a strict same-site, HTTP-only cookie |
 | `IREC Live` | `irec.bensoyka.net` | Ben, with a strict same-site, HTTP-only cookie |
-| `Climb` | `climb.bensoyka.net` | Ben and anyone in `climb_guests`, with a strict same-site, HTTP-only cookie |
+| `Climb` | `climb.bensoyka.net` | Ben and anyone in `climb_guests`, with a lax same-site, HTTP-only cookie (strict loops the sign-in on iOS) |
 | `Studio (production)`, `Studio (staging)` | `studio.bensoyka.net`, `studio-staging.bensoyka.net` | Ben, with a 24-hour session and a strict same-site, HTTP-only cookie |
 | `Studio MCP (production)`, `Studio MCP (staging)` | `/mcp` on those two hosts | Service tokens only (the MCP function only accepts its own token's client ID) |
 

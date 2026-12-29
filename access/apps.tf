@@ -163,8 +163,11 @@ resource "cloudflare_zero_trust_access_application" "studio_mcp" {
 
 # climb.bensoyka.net: participant manager for Verticality outings
 # (bsoyka/climb). It holds students' dates of birth, phone numbers and
-# emergency contacts, so it gets a stricter cookie than the catch-all and no
-# service tokens. Me, plus any officers in local.climb_guests. The Worker also
+# emergency contacts, so it gets its own application and no service tokens.
+# The cookie is "lax", not "strict": it is opened on a phone from links and the
+# home screen, and a strict cookie is not sent on those arrivals, which loops
+# the sign-in redirect on iOS. The Worker checks the Origin of every write.
+# Me, plus any officers in local.climb_guests. The Worker also
 # checks the JWT's audience tag (outputs.tf) and its own list of addresses.
 resource "cloudflare_zero_trust_access_application" "climb" {
   account_id       = local.account_id
@@ -181,7 +184,7 @@ resource "cloudflare_zero_trust_access_application" "climb" {
     [for p in cloudflare_zero_trust_access_policy.climb_guests : { id = p.id, precedence = 2 }],
   )
 
-  same_site_cookie_attribute = "strict"
+  same_site_cookie_attribute = "lax"
   http_only_cookie_attribute = true
   app_launcher_visible       = true
 }
