@@ -66,3 +66,13 @@ resource "cloudflare_zero_trust_access_policy" "everyone_bypass" {
 
   include = [{ everyone = {} }]
 }
+
+resource "cloudflare_zero_trust_access_policy" "climb_guests" {
+  count = length(local.climb_guests) > 0 ? 1 : 0
+
+  account_id = local.account_id
+  name       = "climb.bensoyka.net guests"
+  decision   = "allow"
+
+  include = [for e in local.climb_guests : { email = { email = e } }]
+}

@@ -25,4 +25,9 @@ locals {
   # nobody is. They sign in with whatever IdP matches their address (usually
   # the one-time email code).
   upload_guests = []
+
+  # Verticality officers other than me who may use climb.bensoyka.net. Leave
+  # empty when nobody is. Each address must also be in the Worker's
+  # ALLOWED_EMAILS (bsoyka/climb, wrangler.jsonc).
+  climb_guests = []
 }

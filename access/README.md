@@ -13,6 +13,7 @@ on `bensoyka.com`.
 | `Upload (share.bensoyka.com)` | `upload.bensoyka.net` | Ben, service tokens (the Worker only accepts the `share` CLI's), and anyone in `upload_guests` |
 | `Contacts` | `contacts.bensoyka.net` | Ben, and service tokens (the function only accepts its own), with a strict same-site, HTTP-only cookie |
 | `IREC Live` | `irec.bensoyka.net` | Ben, with a strict same-site, HTTP-only cookie |
+| `Climb` | `climb.bensoyka.net` | Ben and anyone in `climb_guests`, with a strict same-site, HTTP-only cookie |
 | `Studio (production)`, `Studio (staging)` | `studio.bensoyka.net`, `studio-staging.bensoyka.net` | Ben, with a 24-hour session and a strict same-site, HTTP-only cookie |
 | `Studio MCP (production)`, `Studio MCP (staging)` | `/mcp` on those two hosts | Service tokens only (the MCP function only accepts its own token's client ID) |
 
@@ -49,8 +50,8 @@ The group only changes when this module is applied, not live.
 | `locals.tf` | Account ID, session length, pinned PGP key, guest list |
 | `identity.tf` | Notes on the login methods (all managed by hand) |
 | `groups.tf` | `Ben` group (from the PGP key) and the reusable policies |
-| `apps.tf` | The catch-all, `upload.bensoyka.net`, `contacts.bensoyka.net`, `irec.bensoyka.net`, and Studio applications |
-| `outputs.tf` | The group's addresses and the audience tags for upload, contacts, IREC Live, Studio, and Studio's MCP server |
+| `apps.tf` | The catch-all, `upload.bensoyka.net`, `contacts.bensoyka.net`, `irec.bensoyka.net`, `climb.bensoyka.net`, and Studio applications |
+| `outputs.tf` | The group's addresses and the audience tags for upload, contacts, IREC Live, Climb, Studio, and Studio's MCP server |
 | `scripts/pgp-emails.sh` | External data source that reads emails off the PGP key |
 
 ## Prerequisites
@@ -96,4 +97,5 @@ cd access
 terraform init
 terraform apply
 terraform output upload_aud   # goes in share-upload's wrangler.toml
+terraform output climb_aud    # goes in climb's wrangler.jsonc
 ```

@@ -160,3 +160,28 @@ resource "cloudflare_zero_trust_access_application" "studio_mcp" {
   http_only_cookie_attribute = true
   app_launcher_visible       = false
 }
+
+# climb.bensoyka.net: participant manager for Verticality outings
+# (bsoyka/climb). It holds students' dates of birth, phone numbers and
+# emergency contacts, so it gets a stricter cookie than the catch-all and no
+# service tokens. Me, plus any officers in local.climb_guests. The Worker also
+# checks the JWT's audience tag (outputs.tf) and its own list of addresses.
+resource "cloudflare_zero_trust_access_application" "climb" {
+  account_id       = local.account_id
+  name             = "Climb"
+  type             = "self_hosted"
+  session_duration = local.session_duration
+
+  destinations = [
+    { type = "public", uri = "climb.bensoyka.net" },
+  ]
+
+  policies = concat(
+    [{ id = cloudflare_zero_trust_access_policy.ben.id, precedence = 1 }],
+    [for p in cloudflare_zero_trust_access_policy.climb_guests : { id = p.id, precedence = 2 }],
+  )
+
+  same_site_cookie_attribute = "strict"
+  http_only_cookie_attribute = true
+  app_launcher_visible       = true
+}
